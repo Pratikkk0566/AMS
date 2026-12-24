@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useGeolocated } from "react-geolocated";
 import { ATTENDANCE_ENDPOINTS } from "../common/apiEndpoints";
 import apiHeaders from "../common/apiHeader";
 
@@ -41,10 +42,49 @@ export default function FaceVerificationModal({
   const [error, setError] = useState("");
   const [cameraReady, setCameraReady] = useState(false);
 
-  // Geolocation States
-  const [coords, setCoords] = useState(null);
-  const [locationStatus, setLocationStatus] = useState("idle"); // "idle" | "acquiring" | "ready" | "error"
-  const [locationError, setLocationError] = useState("");
+  // Geolocation using react-geolocated hook
+  const {
+    coords,
+    isGeolocationAvailable,
+    isGeolocationEnabled,
+    positionError,
+    getPosition,
+  } = useGeolocated({
+    positionOptions: {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: 10000,
+    },
+    watchPosition: false,
+    userDecisionTimeout: null,
+    suppressLocationOnMount: true, // Don't auto-fetch on mount
+    isOptimisticGeolocationEnabled: false,
+  });
+
+  // Derive location status from react-geolocated states
+  const locationStatus = !isGeolocationAvailable
+    ? "error"
+    : !isGeolocationEnabled
+    ? "error"
+    : positionError
+    ? "error"
+    : coords
+    ? "ready"
+    : "idle";
+
+  const locationError = !isGeolocationAvailable
+    ? "Geolocation is not supported by your browser or device."
+    : !isGeolocationEnabled
+    ? "Please enable location permission to mark attendance."
+    : positionError
+    ? positionError.code === 1
+      ? "Please enable location permission to mark attendance."
+      : positionError.code === 2
+      ? "Location services unavailable. Please check your device GPS."
+      : positionError.code === 3
+      ? "GPS signal timeout. Please try again in an open area."
+      : positionError.message || "Unable to acquire GPS location. Please check device settings."
+    : "";
 
   // Stop camera tracks cleanly
   const stopTracks = useCallback(() => {
@@ -64,7 +104,9 @@ export default function FaceVerificationModal({
 
   // Request & Start Live Camera Stream
   const startCamera = useCallback(async () => {
-    stopTracks();
+    // Don't restart if already streaming
+    if (stream) return;
+    
     setCameraError("");
     setError("");
     setCameraReady(false);
@@ -95,40 +137,14 @@ export default function FaceVerificationModal({
         setCameraError(err.message || "Unable to access camera. A functioning camera is required for attendance.");
       }
     }
-  }, [stopTracks]);
+  }, [stream]);
 
-  // Acquire Browser Geolocation Coordinates
+  // Acquire Browser Geolocation Coordinates using react-geolocated
   const acquireLocation = useCallback(() => {
-    if (!navigator.geolocation) {
-      setLocationStatus("error");
-      setLocationError("Geolocation is not supported by your browser or device.");
-      return;
+    if (getPosition) {
+      getPosition();
     }
-
-    setLocationStatus("acquiring");
-    setLocationError("");
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        setCoords({ latitude, longitude, accuracy });
-        setLocationStatus("ready");
-      },
-      (err) => {
-        setLocationStatus("error");
-        if (err.code === 1) { // PERMISSION_DENIED
-          setLocationError("Please enable location permission to mark attendance.");
-        } else if (err.code === 2) { // POSITION_UNAVAILABLE
-          setLocationError("Location services unavailable. Please check your device GPS.");
-        } else if (err.code === 3) { // TIMEOUT
-          setLocationError("GPS signal timeout. Please try again in an open area.");
-        } else {
-          setLocationError(err.message || "Unable to acquire GPS location. Please check device settings.");
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  }, []);
+  }, [getPosition]);
 
   // Bind stream to video element whenever stream changes
   useEffect(() => {
@@ -160,14 +176,12 @@ export default function FaceVerificationModal({
       acquireLocation();
     } else {
       stopTracks();
-      setCoords(null);
-      setLocationStatus("idle");
-      setLocationError("");
     }
     return () => {
       stopTracks();
     };
-  }, [isOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]); // Only trigger on isOpen change
 
   const handleClose = () => {
     stopTracks();
@@ -342,7 +356,14 @@ export default function FaceVerificationModal({
         {/* Location & Camera Viewport */}
         <div className="mt-5 space-y-4">
           {/* GPS Location Status Banner */}
-          {locationStatus === "acquiring" && (
+          {locationStatus === "idle" && (
+            <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-800">
+              <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+              <span>Ready to acquire GPS location... Click the button below to start.</span>
+            </div>
+          )}
+
+          {locationStatus === "acquiring" && !coords && (
             <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-800">
               <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
               <span>Acquiring GPS location... Please ensure device location is enabled.</span>
