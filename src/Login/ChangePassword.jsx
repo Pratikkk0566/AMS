@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { changePassword } from "../common/authService";
 import { getSessionItem } from "../common/session";
 import AuthBackground from "./AuthBackground";
+import AmsLogo from "../components/AmsLogo";
 
 export default function ChangePassword() {
   const navigate = useNavigate();
@@ -60,13 +61,10 @@ export default function ChangePassword() {
     <div className="relative flex min-h-screen items-center justify-center p-4">
       <AuthBackground />
 
-      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-slate-100 bg-white/95 p-8 shadow-2xl backdrop-blur-xl">
+      <div className="auth-card-shell auth-card-border relative z-10 w-full max-w-md rounded-3xl p-px">
+        <div className="auth-frosted-card overflow-hidden rounded-[23px] p-8">
         <div className="text-center">
-          <img
-            src="/ams_logo.png"
-            alt="AMS Official Logo"
-            className="mx-auto mb-4 h-12 w-12 object-contain drop-shadow-md"
-          />
+          <AmsLogo className="mx-auto mb-4 h-16 w-auto object-contain drop-shadow-md" />
           <h2 className="text-xl font-bold tracking-tight text-slate-900">
             Mandatory Password Rotation
           </h2>
@@ -141,6 +139,7 @@ export default function ChangePassword() {
             {loading ? "Updating password..." : "Update Password & Continue"}
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

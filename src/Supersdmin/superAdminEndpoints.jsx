@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 // import { SUPER_ADMIN_ENDPOINTS } from "../common/apiEndpoints";
+import AmsLogo from "../components/AmsLogo";
 import { clearSession } from "../common/session";
 import { SUPER_ADMIN_ENDPOINTS } from "../common/apiEndpoints";
 import apiHeaders from "../common/apiHeader";
@@ -423,11 +424,7 @@ export default function SuperAdminDashboard() {
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <img
-              src="/ams_logo.png"
-              alt="AMS Official Logo"
-              className="h-9 w-9 object-contain drop-shadow-sm"
-            />
+            <AmsLogo className="h-11 w-auto object-contain drop-shadow-sm" />
             <div>
               <p className="text-sm font-semibold text-slate-900">Super Admin</p>
               <p className="text-xs text-slate-500">Academy Management System</p>

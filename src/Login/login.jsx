@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { login, getHomeRoute } from "../common/authService";
 import { clearSession } from "../common/session";
 import AuthBackground from "./AuthBackground";
+import AmsLogo from "../components/AmsLogo";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -60,7 +61,7 @@ const Spinner = () => (
 );
 
 const FeatureIcon = ({ children }) => (
-  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 ring-1 ring-indigo-100 text-indigo-600">
+  <div className="auth-feature-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 ring-1 ring-indigo-100 text-indigo-600">
     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">{children}</svg>
   </div>
 );
@@ -185,14 +186,11 @@ export default function LoginPage({ onForgotPassword, backgroundImage }) {
       <div className="relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-2">
         {/* Left: brand panel (desktop) */}
         <div className="hidden text-slate-900 lg:block" style={{ animation: "fadeUp 0.7s ease-out" }}>
-          <div className="mb-8 inline-flex items-center gap-3">
-            <img
-              src="/ams_logo.png"
-              alt="AMS Official Logo"
-              className="h-12 w-12 object-contain drop-shadow-md"
+          <div className="mb-8 inline-flex items-center">
+            <AmsLogo
+              className="h-24 w-auto object-contain drop-shadow-md"
               style={{ animation: "floatY 6s ease-in-out infinite" }}
             />
-            <span className="text-sm font-medium tracking-wide text-slate-600">Academy Management System</span>
           </div>
 
           <h2 className="text-4xl font-bold leading-tight tracking-tight">
@@ -226,24 +224,12 @@ export default function LoginPage({ onForgotPassword, backgroundImage }) {
         <div className="w-full max-w-sm justify-self-center lg:justify-self-end" style={{ animation: "fadeUp 0.5s ease-out" }}>
           {/* Mobile brand */}
           <div className="mb-6 text-center lg:hidden">
-            <img
-              src="/ams_logo.png"
-              alt="AMS Official Logo"
-              className="mx-auto h-14 w-14 object-contain drop-shadow-md"
-            />
-            <p className="mt-3 text-sm text-slate-600">Academy Management System</p>
+            <AmsLogo className="mx-auto h-20 w-auto object-contain drop-shadow-md" />
           </div>
 
           {/* Border wrapper */}
-          <div className="rounded-2xl bg-gradient-to-br from-indigo-200 via-sky-100 to-blue-200 p-px shadow-2xl shadow-indigo-900/10">
-            <div className="rounded-2xl bg-white/95 backdrop-blur-xl">
-              <div className="h-1 overflow-hidden rounded-t-2xl">
-                <div
-                  className="h-full w-full bg-gradient-to-r from-indigo-500 via-sky-400 to-blue-500 bg-[length:200%_100%]"
-                  style={{ animation: "shimmer 4s linear infinite" }}
-                />
-              </div>
-
+          <div className="auth-card-shell auth-card-border rounded-2xl p-px">
+            <div className="auth-frosted-card rounded-2xl">
               <div className="p-6 sm:p-8">
                 <div className="mb-6 text-center">
                   <h1 className="text-2xl font-bold tracking-tight text-slate-900">

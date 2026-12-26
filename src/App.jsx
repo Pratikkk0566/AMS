@@ -13,6 +13,8 @@ import { getHomeRoute } from "./common/authService";
 // A persistent application-wide theme switch. The selected theme is shared by
 // every route (Super Admin, College Admin, Company Admin, Student and Login).
 function ThemeToggle() {
+  const { pathname } = useLocation();
+  const isAuthScreen = pathname === "/login" || pathname === "/change-password";
   const [isDark, setIsDark] = useState(() => {
     try {
       return localStorage.getItem("ams-theme") === "dark";
@@ -20,6 +22,16 @@ function ThemeToggle() {
       return false;
     }
   });
+
+  useEffect(() => {
+    const onExternalChange = (e) => {
+      if (typeof e.detail?.isDark === "boolean") {
+        setIsDark(e.detail.isDark);
+      }
+    };
+    window.addEventListener("ams-theme-change", onExternalChange);
+    return () => window.removeEventListener("ams-theme-change", onExternalChange);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -32,6 +44,8 @@ function ThemeToggle() {
       // Theme still works for this session when storage is unavailable.
     }
   }, [isDark]);
+
+  if (isAuthScreen) return null;
 
   return (
     <button

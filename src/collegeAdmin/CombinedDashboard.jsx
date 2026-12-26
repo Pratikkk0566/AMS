@@ -305,7 +305,7 @@ export default function CombinedDashboard({
     summary.totalStudents > 0 ? Math.max(0, Math.round((100 - presentSharePct - lateSharePct) * 10) / 10) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       <style>{FALLBACK_GRADIENT_CSS}</style>
 
       {/* Live region for table sort announcements */}
@@ -315,21 +315,21 @@ export default function CombinedDashboard({
 
       {/* Welcome Banner (dismissible) */}
       {showWelcome && (
-        <div className="ams-hero-banner flex items-center justify-between gap-4 rounded-2xl px-6 py-4 text-white shadow-lg shadow-indigo-950/15">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-indigo-100 ring-1 ring-white/20">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-              Live Analytics
+        <div className="ams-hero-banner flex items-center justify-between gap-3 rounded-xl px-4 py-2 text-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-indigo-100 ring-1 ring-white/20">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              Live
             </span>
-            <p className="text-sm font-medium text-white">
-              Welcome to the <span className="font-bold">{collegeName}</span> Combined Dashboard!
+            <p className="text-xs font-medium text-white">
+              <span className="font-semibold">{collegeName}</span> Combined Dashboard
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowWelcome(false)}
             aria-label="Dismiss welcome banner"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-indigo-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs text-indigo-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
           >
             ✕
           </button>
@@ -337,68 +337,80 @@ export default function CombinedDashboard({
       )}
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
             Institutional Overview
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-900">
             Combined Dashboard
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Overview of all companies and their attendance
-          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleExportCombinedCsv}
-          disabled={loading || companyRows.length === 0}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          title="Export all companies attendance summary as CSV (Excel compatible)"
-        >
-          <svg className="h-4 w-4 text-slate-500" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          Export CSV
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-slate-500">
+            Monthly Avg: <strong className="font-semibold text-slate-700">{Number(summary.overallMonthlyAverage ?? 0).toFixed(1)}%</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => loadCombinedDashboard(selectedDate, period)}
+            disabled={loading}
+            className="ams-primary-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <svg
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            {loading ? "Refreshing..." : "Refresh"}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCombinedCsv}
+            disabled={loading || companyRows.length === 0}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            title="Export all companies attendance summary as CSV (Excel compatible)"
+          >
+            <svg className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Export CSV
+          </button>
+        </div>
       </div>
 
-      {/* Dashboard Filters Card */}
-      <section aria-label="Dashboard Filters" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">Dashboard Filters</h2>
-          <span className="text-xs text-slate-400">
-            Target Date: <span className="font-semibold text-slate-600">{selectedDate}</span>
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2">
-            <label htmlFor={viewSelectId} className="text-xs font-semibold text-slate-600">
-              View:
+      {/* Compact Filters Strip */}
+      <section aria-label="Dashboard Filters" className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <label htmlFor={viewSelectId} className="text-[11px] font-semibold text-slate-500">
+              View
             </label>
             <select
               id={viewSelectId}
               value={viewMode}
               onChange={(e) => setViewMode(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 outline-none transition focus:border-[#4347F8] focus:bg-white focus:ring-4 focus:ring-[#4347F8]/15"
+              className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-[#4347F8] focus:bg-white focus:ring-2 focus:ring-[#4347F8]/15"
             >
               <option value="SUMMARY">Summary</option>
               <option value="ANALYTICS">Analytics Charts</option>
-              <option value="TABLE">Company Summary Only</option>
+              <option value="TABLE">Table Only</option>
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor={periodSelectId} className="text-xs font-semibold text-slate-600">
-              Period:
+          <div className="flex items-center gap-1.5">
+            <label htmlFor={periodSelectId} className="text-[11px] font-semibold text-slate-500">
+              Period
             </label>
             <select
               id={periodSelectId}
               value={period}
               onChange={(e) => handlePeriodChange(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 outline-none transition focus:border-[#4347F8] focus:bg-white focus:ring-4 focus:ring-[#4347F8]/15"
+              className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-[#4347F8] focus:bg-white focus:ring-2 focus:ring-[#4347F8]/15"
             >
               <option value="TODAY">Today</option>
               <option value="YESTERDAY">Yesterday</option>
@@ -407,9 +419,9 @@ export default function CombinedDashboard({
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor={dateInputId} className="text-xs font-semibold text-slate-600">
-              Date:
+          <div className="flex items-center gap-1.5">
+            <label htmlFor={dateInputId} className="text-[11px] font-semibold text-slate-500">
+              Date
             </label>
             <input
               id={dateInputId}
@@ -419,92 +431,72 @@ export default function CombinedDashboard({
               onChange={(e) => {
                 if (e.target.value) setSelectedDate(e.target.value);
               }}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 outline-none transition focus:border-[#4347F8] focus:bg-white focus:ring-4 focus:ring-[#4347F8]/15"
+              className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-[#4347F8] focus:bg-white focus:ring-2 focus:ring-[#4347F8]/15"
             />
           </div>
-
-          <button
-            type="button"
-            onClick={() => loadCombinedDashboard(selectedDate, period)}
-            disabled={loading}
-            className="ams-primary-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-md shadow-[#4347F8]/25 transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <svg
-              className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            {loading ? "Refreshing..." : "Refresh Data"}
-          </button>
         </div>
+
+        <span className="text-[11px] tabular-nums text-slate-400">
+          Target: <span className="font-semibold text-slate-600">{selectedDate}</span>
+        </span>
       </section>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
           {error}
         </div>
       )}
 
       {notice && (
-        <div role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        <div role="status" aria-live="polite" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-700">
           ✓ {notice}
         </div>
       )}
 
-      {/* Summary Statistics (KPI Cards) */}
-      <section aria-labelledby="summary-stats-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 id="summary-stats-heading" className="text-sm font-semibold text-slate-900">
-            Summary Statistics
-          </h2>
-          <span className="text-xs text-slate-400">
-            Monthly College Average: <strong className="text-slate-700">{Number(summary.overallMonthlyAverage ?? 0).toFixed(1)}%</strong>
-          </span>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          <article className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Companies</p>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{summary.totalCompanies}</p>
-            <p className="mt-1 text-xs text-slate-500">{summary.activeCompanies} active hosts</p>
+      {/* Compact Summary Statistics (KPI Strip) */}
+      <section aria-labelledby="summary-stats-heading">
+        <h2 id="summary-stats-heading" className="sr-only">
+          Summary Statistics
+        </h2>
+        <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          <article className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm transition hover:border-slate-300">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Companies</p>
+            <p className="mt-1 text-2xl font-bold leading-tight tabular-nums text-slate-900">{summary.totalCompanies}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">{summary.activeCompanies} active</p>
           </article>
 
-          <article className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Students</p>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{summary.totalStudents}</p>
-            <p className="mt-1 text-xs text-slate-500">Enrolled interns</p>
+          <article className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm transition hover:border-slate-300">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Students</p>
+            <p className="mt-1 text-2xl font-bold leading-tight tabular-nums text-slate-900">{summary.totalStudents}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Enrolled</p>
           </article>
 
-          <article className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Present Today</p>
-            <p className="mt-2 text-3xl font-bold text-emerald-700">{summary.presentToday}</p>
-            <p className="mt-1 text-xs text-emerald-700">
-              {summary.onTimeToday} on time • {summary.lateToday} late
+          <article className="rounded-xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2.5 shadow-sm transition hover:border-emerald-200">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">Present</p>
+            <p className="mt-1 text-2xl font-bold leading-tight tabular-nums text-emerald-700">{summary.presentToday}</p>
+            <p className="mt-0.5 truncate text-[11px] text-emerald-700">
+              {summary.onTimeToday} on time · {summary.lateToday} late
             </p>
           </article>
 
-          <article className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-800">Awaiting Check-Out</p>
-            <p className="mt-2 text-3xl font-bold text-indigo-700">{summary.awaitingCheckoutToday ?? 0}</p>
-            <p className="mt-1 text-xs text-indigo-700">Checked in, not yet confirmed</p>
+          <article className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 py-2.5 shadow-sm transition hover:border-indigo-200">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-800">Awaiting Out</p>
+            <p className="mt-1 text-2xl font-bold leading-tight tabular-nums text-indigo-700">{summary.awaitingCheckoutToday ?? 0}</p>
+            <p className="mt-0.5 text-[11px] text-indigo-700">Checked in</p>
           </article>
 
-          <article className="rounded-xl border border-rose-100 bg-rose-50/60 p-4 transition hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-rose-800">Absent Today</p>
-            <p className="mt-2 text-3xl font-bold text-rose-700">{summary.absentToday}</p>
-            <p className="mt-1 text-xs text-rose-600">Not checked in</p>
+          <article className="rounded-xl border border-rose-100 bg-rose-50/60 px-3.5 py-2.5 shadow-sm transition hover:border-rose-200">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-rose-800">Absent</p>
+            <p className="mt-1 text-2xl font-bold leading-tight tabular-nums text-rose-700">{summary.absentToday}</p>
+            <p className="mt-0.5 text-[11px] text-rose-600">Not checked in</p>
           </article>
 
-          <article className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-900">Overall Attendance</p>
-            <p className="mt-2 text-3xl font-bold text-[#4347F8]">
+          <article className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 py-2.5 shadow-sm transition hover:border-indigo-200">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-900">Attendance</p>
+            <p className="mt-1 text-2xl font-bold leading-tight tabular-nums text-[#4347F8]">
               {Number(summary.overallAttendanceRate ?? 0).toFixed(1)}%
             </p>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
               <div
                 className="h-full rounded-full bg-[#4347F8] transition-all duration-500"
                 style={{ width: `${Math.min(100, Math.max(0, summary.overallAttendanceRate || 0))}%` }}
@@ -516,31 +508,31 @@ export default function CombinedDashboard({
 
       {/* Interactive Statistics Graphs */}
       {viewMode !== "TABLE" && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-3.5 lg:grid-cols-12">
           {/* Primary Chart Card */}
-          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <article className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold leading-tight text-slate-900">
                   {chartType === "DISTRIBUTION"
                     ? "Company Distribution"
                     : chartType === "COMPARISON"
-                    ? "Company Attendance Comparison"
+                    ? "Attendance Comparison"
                     : "7-Day Attendance Trend"}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-[11px] text-slate-500">
                   {chartType === "DISTRIBUTION"
-                    ? "Hover slices to inspect metrics or click to filter the Company Summary"
+                    ? "Hover slices to inspect · click to filter table"
                     : chartType === "COMPARISON"
-                    ? "Present, Late, and Absent breakdown across companies"
-                    : "Daily check-in volume and attendance rate over the past 7 days"}
+                    ? "On-time, late, and absent across companies"
+                    : "Daily attendance rate over the past 7 days"}
                 </p>
               </div>
 
-              <div className="inline-flex rounded-xl bg-slate-100 p-1">
+              <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
                 {[
                   { key: "DISTRIBUTION", label: "Distribution" },
-                  { key: "COMPARISON", label: "Comparison Bars" },
+                  { key: "COMPARISON", label: "Comparison" },
                   { key: "TREND", label: "7-Day Trend" },
                 ].map((tab) => {
                   const isActive = chartType === tab.key;
@@ -550,7 +542,7 @@ export default function CombinedDashboard({
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setChartType(tab.key)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                         isActive
                           ? "bg-white text-[#4347F8] shadow-sm"
                           : "text-slate-600 hover:text-slate-900"
@@ -564,16 +556,16 @@ export default function CombinedDashboard({
             </div>
 
             {/* Chart Body */}
-            <div className="pt-5">
+            <div className="pt-3.5">
               {chartType === "DISTRIBUTION" && (
-                <div className="grid items-center gap-6 md:grid-cols-5">
+                <div className="grid items-center gap-4 md:grid-cols-5">
                   {/* Interactive SVG Donut */}
                   <div className="relative mx-auto flex items-center justify-center md:col-span-2">
                     <svg
                       role="img"
                       aria-label={`Company student distribution donut chart covering ${summary.totalStudents} students across ${summary.totalCompanies} companies`}
                       viewBox="0 0 220 220"
-                      className="h-56 w-56 -rotate-90 drop-shadow-sm"
+                      className="h-44 w-44 -rotate-90 drop-shadow-sm"
                     >
                       <title>Company Distribution Chart</title>
                       <circle
@@ -649,11 +641,11 @@ export default function CombinedDashboard({
                   {/* Interactive Legend */}
                   <div className="md:col-span-3">
                     {companyRows.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-slate-500">No companies available.</p>
+                      <p className="py-6 text-center text-xs text-slate-500">No companies available.</p>
                     ) : (
                       <ul
                         aria-label="Company distribution legend"
-                        className="max-h-60 space-y-2 overflow-y-auto pr-1"
+                        className="max-h-48 space-y-1.5 overflow-y-auto pr-1"
                       >
                         {donutSlices.map((slice) => {
                           const isSelected = String(focusedCompanyId) === String(slice.companyId);
@@ -669,28 +661,28 @@ export default function CombinedDashboard({
                                   )
                                 }
                                 aria-pressed={isSelected}
-                                className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition ${
+                                className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
                                   isSelected
                                     ? "border-[#4347F8] bg-indigo-50/70 ring-1 ring-[#4347F8]"
                                     : "border-slate-100 bg-slate-50/60 hover:border-slate-200 hover:bg-slate-100/70"
                                 }`}
                               >
-                                <span className="flex min-w-0 items-center gap-2.5">
+                                <span className="flex min-w-0 items-center gap-2">
                                   <span
                                     aria-hidden="true"
-                                    className="h-3 w-3 shrink-0 rounded-full"
+                                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                                     style={{ backgroundColor: slice.color }}
                                   />
                                   <span className="truncate font-semibold text-slate-800">
                                     {slice.companyName}
                                   </span>
                                 </span>
-                                <span className="ml-3 flex shrink-0 items-center gap-2">
-                                  <span className="font-mono font-semibold text-slate-700">
+                                <span className="ml-2 flex shrink-0 items-center gap-1.5">
+                                  <span className="font-mono text-[11px] font-semibold text-slate-700">
                                     {slice.totalStudents} ({slice.sharePct}%)
                                   </span>
                                   <span
-                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${getRateBadgeStyle(
+                                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ring-1 ${getRateBadgeStyle(
                                       slice.attendanceRate
                                     )}`}
                                   >
@@ -708,9 +700,9 @@ export default function CombinedDashboard({
               )}
 
               {chartType === "COMPARISON" && (
-                <div className="space-y-3.5 max-h-72 overflow-y-auto pr-1">
+                <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
                   {companyRows.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-slate-500">No company attendance data available.</p>
+                    <p className="py-8 text-center text-xs text-slate-500">No company attendance data available.</p>
                   ) : (
                     companyRows.map((row, idx) => {
                       const total = Math.max(1, row.totalStudents || 0);
@@ -721,30 +713,30 @@ export default function CombinedDashboard({
                       return (
                         <div
                           key={row.companyId || idx}
-                          className="group rounded-xl border border-slate-100 bg-slate-50/60 p-3 transition hover:border-indigo-200 hover:bg-white"
+                          className="group rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2 transition hover:border-indigo-200 hover:bg-white"
                         >
-                          <div className="mb-1.5 flex items-center justify-between text-xs">
+                          <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                             <button
                               type="button"
                               onClick={() => onInspectCompany && onInspectCompany(row.companyId)}
-                              className="font-semibold text-slate-800 hover:text-[#4347F8] hover:underline"
+                              className="truncate font-semibold text-slate-800 hover:text-[#4347F8] hover:underline"
                             >
                               {row.companyName}
                             </button>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                            <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-slate-500">
                               <span>
                                 <strong className="text-emerald-700">{row.onTimeToday}</strong> on-time
                               </span>
-                              <span>•</span>
+                              <span>·</span>
                               <span>
                                 <strong className="text-amber-600">{row.lateToday}</strong> late
                               </span>
-                              <span>•</span>
+                              <span>·</span>
                               <span>
                                 <strong className="text-rose-600">{row.absentToday}</strong> absent
                               </span>
                               <span
-                                className={`ml-1 rounded-full px-2 py-0.5 font-bold ring-1 ${getRateBadgeStyle(
+                                className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ring-1 ${getRateBadgeStyle(
                                   row.attendanceRate
                                 )}`}
                               >
@@ -752,7 +744,7 @@ export default function CombinedDashboard({
                               </span>
                             </div>
                           </div>
-                          <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200">
                             {row.totalStudents > 0 && (
                               <>
                                 <div
@@ -781,12 +773,12 @@ export default function CombinedDashboard({
               )}
 
               {chartType === "TREND" && (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {dailyTrends.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-slate-500">No 7-day trend data available.</p>
+                    <p className="py-8 text-center text-xs text-slate-500">No 7-day trend data available.</p>
                   ) : (
                     <>
-                      <div className="flex h-52 items-end justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-4 pb-3 pt-6">
+                      <div className="flex h-40 items-end justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/70 px-3 pb-2.5 pt-5">
                         {dailyTrends.map((point, i) => {
                           const barHeight = Math.max(6, Math.min(100, point.rate || 0));
                           const isHovered = hoveredTrendIndex === i;
@@ -850,18 +842,18 @@ export default function CombinedDashboard({
           </article>
 
           {/* Secondary Card: Live Presence Breakdown & Highlights */}
-          <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
+          <article className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm lg:col-span-5">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Institutional Attendance Health
+              <h2 className="text-sm font-semibold leading-tight text-slate-900">
+                Attendance Health
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Proportional status distribution across {summary.totalStudents} assigned interns
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Status breakdown across {summary.totalStudents} assigned interns
               </p>
 
               {/* Multi-segment bar */}
-              <div className="mt-4">
-                <div className="flex h-4 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/70">
+              <div className="mt-3">
+                <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/70">
                   {summary.totalStudents > 0 && (
                     <>
                       <div
@@ -883,32 +875,32 @@ export default function CombinedDashboard({
                   )}
                 </div>
 
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-xl bg-emerald-50/70 p-2.5">
-                    <dt className="flex items-center gap-1.5 font-medium text-emerald-800">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <dl className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
+                  <div className="rounded-lg bg-emerald-50/70 px-2.5 py-2">
+                    <dt className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-800">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       On Time
                     </dt>
-                    <dd className="mt-1 text-base font-bold text-emerald-700">
-                      {summary.onTimeToday} <span className="text-xs font-medium">({presentSharePct}%)</span>
+                    <dd className="mt-0.5 text-sm font-bold tabular-nums text-emerald-700">
+                      {summary.onTimeToday} <span className="text-[11px] font-medium">({presentSharePct}%)</span>
                     </dd>
                   </div>
-                  <div className="rounded-xl bg-amber-50/70 p-2.5">
-                    <dt className="flex items-center gap-1.5 font-medium text-amber-800">
-                      <span className="h-2 w-2 rounded-full bg-amber-400" />
+                  <div className="rounded-lg bg-amber-50/70 px-2.5 py-2">
+                    <dt className="flex items-center gap-1.5 text-[11px] font-medium text-amber-800">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                       Late
                     </dt>
-                    <dd className="mt-1 text-base font-bold text-amber-700">
-                      {summary.lateToday} <span className="text-xs font-medium">({lateSharePct}%)</span>
+                    <dd className="mt-0.5 text-sm font-bold tabular-nums text-amber-700">
+                      {summary.lateToday} <span className="text-[11px] font-medium">({lateSharePct}%)</span>
                     </dd>
                   </div>
-                  <div className="rounded-xl bg-rose-50/70 p-2.5">
-                    <dt className="flex items-center gap-1.5 font-medium text-rose-800">
-                      <span className="h-2 w-2 rounded-full bg-rose-400" />
+                  <div className="rounded-lg bg-rose-50/70 px-2.5 py-2">
+                    <dt className="flex items-center gap-1.5 text-[11px] font-medium text-rose-800">
+                      <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
                       Absent
                     </dt>
-                    <dd className="mt-1 text-base font-bold text-rose-700">
-                      {summary.absentToday} <span className="text-xs font-medium">({absentSharePct}%)</span>
+                    <dd className="mt-0.5 text-sm font-bold tabular-nums text-rose-700">
+                      {summary.absentToday} <span className="text-[11px] font-medium">({absentSharePct}%)</span>
                     </dd>
                   </div>
                 </dl>
@@ -916,35 +908,35 @@ export default function CombinedDashboard({
             </div>
 
             {/* Quick Company Highlights */}
-            <div className="mt-6 border-t border-slate-100 pt-4">
-              <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Top Participating Companies
+            <div className="mt-3.5 border-t border-slate-100 pt-3">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  Top Companies
                 </h3>
-                <span className="text-[11px] text-slate-400">Click to inspect roster</span>
+                <span className="text-[10px] text-slate-400">Click to inspect</span>
               </div>
 
               {topPerformers.length === 0 ? (
-                <p className="py-4 text-center text-xs text-slate-400">
+                <p className="py-3 text-center text-xs text-slate-400">
                   No companies have enrolled interns yet.
                 </p>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {topPerformers.map((comp) => (
                     <button
                       key={comp.companyId}
                       type="button"
                       onClick={() => onInspectCompany && onInspectCompany(comp.companyId)}
-                      className="flex w-full items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5 text-left transition hover:border-indigo-200 hover:bg-indigo-50/40"
+                      className="flex w-full items-center justify-between rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1.5 text-left transition hover:border-indigo-200 hover:bg-indigo-50/40"
                     >
-                      <div className="min-w-0 pr-3">
+                      <div className="min-w-0 pr-2">
                         <p className="truncate text-xs font-semibold text-slate-800">{comp.companyName}</p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[10px] text-slate-500">
                           {comp.presentToday} / {comp.totalStudents} present
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${getRateBadgeStyle(
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${getRateBadgeStyle(
                           comp.attendanceRate
                         )}`}
                       >
@@ -961,9 +953,9 @@ export default function CombinedDashboard({
 
       {/* Company Summary Table */}
       {viewMode !== "ANALYTICS" && (
-        <section aria-labelledby="company-summary-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
+        <section aria-labelledby="company-summary-heading" className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 id="company-summary-heading" className="text-sm font-semibold text-slate-900">
                 Company Summary
               </h2>
@@ -971,15 +963,15 @@ export default function CombinedDashboard({
                 <button
                   type="button"
                   onClick={() => setFocusedCompanyId(null)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-[#4347F8] ring-1 ring-indigo-200 hover:bg-indigo-100"
+                  className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#4347F8] ring-1 ring-indigo-200 hover:bg-indigo-100"
                 >
-                  Filtered by selected company
+                  Filtered
                   <span aria-hidden="true">✕</span>
                 </button>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <label htmlFor={searchInputId} className="sr-only">
                 Search companies in summary table
               </label>
@@ -988,8 +980,8 @@ export default function CombinedDashboard({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search company name or code..."
-                className="w-64 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-[#4347F8] focus:bg-white focus:ring-4 focus:ring-[#4347F8]/15"
+                placeholder="Search company or code..."
+                className="h-8 w-56 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-900 outline-none transition focus:border-[#4347F8] focus:bg-white focus:ring-2 focus:ring-[#4347F8]/15"
               />
             </div>
           </div>
@@ -1000,11 +992,11 @@ export default function CombinedDashboard({
             aria-labelledby={tableCaptionId}
             className="overflow-x-auto"
           >
-            <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[740px] border-collapse text-left text-xs">
               <caption id={tableCaptionId} className="sr-only">
                 Combined attendance summary across all companies for {selectedDate}
               </caption>
-              <thead className="border-b border-slate-200 bg-slate-50/75 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
                   <th
                     scope="col"
@@ -1015,9 +1007,9 @@ export default function CombinedDashboard({
                       type="button"
                       aria-description="Sortable"
                       onClick={() => handleSort("companyName")}
-                      className="flex w-full items-center px-4 py-3 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
+                      className="flex w-full items-center px-3 py-2 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
                     >
-                      Company Name {renderSortIcon("companyName")}
+                      Company {renderSortIcon("companyName")}
                     </button>
                   </th>
                   <th
@@ -1029,9 +1021,9 @@ export default function CombinedDashboard({
                       type="button"
                       aria-description="Sortable"
                       onClick={() => handleSort("totalStudents")}
-                      className="flex w-full items-center px-4 py-3 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
+                      className="flex w-full items-center px-3 py-2 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
                     >
-                      Total Students {renderSortIcon("totalStudents")}
+                      Students {renderSortIcon("totalStudents")}
                     </button>
                   </th>
                   <th
@@ -1043,9 +1035,9 @@ export default function CombinedDashboard({
                       type="button"
                       aria-description="Sortable"
                       onClick={() => handleSort("presentToday")}
-                      className="flex w-full items-center px-4 py-3 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
+                      className="flex w-full items-center px-3 py-2 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
                     >
-                      Present Today {renderSortIcon("presentToday")}
+                      Present {renderSortIcon("presentToday")}
                     </button>
                   </th>
                   <th
@@ -1057,9 +1049,9 @@ export default function CombinedDashboard({
                       type="button"
                       aria-description="Sortable"
                       onClick={() => handleSort("awaitingCheckoutToday")}
-                      className="flex w-full items-center px-4 py-3 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
+                      className="flex w-full items-center px-3 py-2 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
                     >
-                      Awaiting Check-Out {renderSortIcon("awaitingCheckoutToday")}
+                      Awaiting Out {renderSortIcon("awaitingCheckoutToday")}
                     </button>
                   </th>
                   <th
@@ -1071,9 +1063,9 @@ export default function CombinedDashboard({
                       type="button"
                       aria-description="Sortable"
                       onClick={() => handleSort("absentToday")}
-                      className="flex w-full items-center px-4 py-3 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
+                      className="flex w-full items-center px-3 py-2 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
                     >
-                      Absent Today {renderSortIcon("absentToday")}
+                      Absent {renderSortIcon("absentToday")}
                     </button>
                   </th>
                   <th
@@ -1085,9 +1077,9 @@ export default function CombinedDashboard({
                       type="button"
                       aria-description="Sortable"
                       onClick={() => handleSort("attendanceRate")}
-                      className="flex w-full items-center px-4 py-3 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
+                      className="flex w-full items-center px-3 py-2 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
                     >
-                      Attendance Rate {renderSortIcon("attendanceRate")}
+                      Rate {renderSortIcon("attendanceRate")}
                     </button>
                   </th>
                   <th
@@ -1099,9 +1091,9 @@ export default function CombinedDashboard({
                       type="button"
                       aria-description="Sortable"
                       onClick={() => handleSort("monthlyAverage")}
-                      className="flex w-full items-center px-4 py-3 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
+                      className="flex w-full items-center px-3 py-2 text-left font-semibold text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#4347F8]"
                     >
-                      Monthly Average {renderSortIcon("monthlyAverage")}
+                      Monthly Avg {renderSortIcon("monthlyAverage")}
                     </button>
                   </th>
                 </tr>
@@ -1109,13 +1101,13 @@ export default function CombinedDashboard({
               <tbody className="divide-y divide-slate-100">
                 {loading && companyRows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={7} className="px-3 py-6 text-center text-xs text-slate-500">
                       Loading company attendance summary...
                     </td>
                   </tr>
                 ) : filteredAndSortedRows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={7} className="px-3 py-6 text-center text-xs text-slate-500">
                       No companies match your current search or filter criteria.
                     </td>
                   </tr>
@@ -1125,59 +1117,59 @@ export default function CombinedDashboard({
                     const monthlyAvg = Number(row.monthlyAverage ?? 0);
                     return (
                       <tr key={row.companyId} className="transition hover:bg-slate-50/90">
-                        <td className="px-4 py-3.5">
-                          <div className="flex flex-wrap items-center gap-2">
+                        <td className="px-3 py-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => onInspectCompany && onInspectCompany(row.companyId)}
-                              className="text-left font-semibold text-[#4347F8] hover:underline"
+                              className="text-left font-semibold leading-snug text-[#4347F8] hover:underline"
                               title={`Inspect ${row.companyName} attendance roster`}
                             >
                               {row.companyName}
                             </button>
                             {row.isHoliday && (
-                              <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 ring-1 ring-purple-200">
+                              <span className="rounded-full bg-purple-50 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700 ring-1 ring-purple-200">
                                 Holiday
                               </span>
                             )}
                             {!row.isHoliday && row.isWeeklyOff && (
-                              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 ring-1 ring-blue-200">
+                              <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 ring-1 ring-blue-200">
                                 Weekly Off
                               </span>
                             )}
                           </div>
                           {row.companyCode && (
-                            <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-                              {row.companyCode}{row.location ? ` • ${row.location}` : ""}
+                            <p className="font-mono text-[10px] leading-tight text-slate-400">
+                              {row.companyCode}{row.location ? ` · ${row.location}` : ""}
                             </p>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 font-semibold text-slate-800">
+                        <td className="px-3 py-2 font-semibold tabular-nums text-slate-800">
                           {row.totalStudents}
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                        <td className="px-3 py-2">
+                          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold tabular-nums text-emerald-700 ring-1 ring-emerald-200">
                             {row.presentToday}
                           </span>
                           {row.lateToday > 0 && (
-                            <span className="ml-1.5 text-[11px] font-medium text-amber-600">
+                            <span className="ml-1 text-[10px] font-medium text-amber-600">
                               ({row.lateToday} late)
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 ring-1 ring-indigo-200">
+                        <td className="px-3 py-2">
+                          <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-bold tabular-nums text-indigo-700 ring-1 ring-indigo-200">
                             {row.awaitingCheckoutToday ?? 0}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
+                        <td className="px-3 py-2">
+                          <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold tabular-nums text-rose-700 ring-1 ring-rose-200">
                             {row.absentToday}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-2.5">
-                            <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
                               <div
                                 className="h-full rounded-full transition-all duration-500"
                                 style={{
@@ -1186,10 +1178,10 @@ export default function CombinedDashboard({
                                 }}
                               />
                             </div>
-                            <span className="font-semibold text-slate-800">{rate.toFixed(1)}%</span>
+                            <span className="font-semibold tabular-nums text-slate-800">{rate.toFixed(1)}%</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 font-semibold text-slate-700">
+                        <td className="px-3 py-2 font-semibold tabular-nums text-slate-700">
                           {monthlyAvg.toFixed(1)}%
                         </td>
                       </tr>

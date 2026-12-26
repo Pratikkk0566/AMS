@@ -3,6 +3,7 @@ import { clearSession, getSessionItem } from "../common/session";
 import { ATTENDANCE_ENDPOINTS } from "../common/apiEndpoints";
 import apiHeaders from "../common/apiHeader";
 import FaceVerificationModal from "./FaceVerificationModal";
+import AmsLogo from "../components/AmsLogo";
 
 const ALL_PAGE_SIZE = 0;
 
@@ -232,232 +233,222 @@ export default function StudentDashboard() {
   };
 
   return (
-      <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 lg:h-screen lg:overflow-hidden">
         {/* Sticky Top Header */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-3">
-              <img
-                  src="/ams_logo.png"
-                  alt="AMS Official Logo"
-                  className="h-10 w-10 object-contain drop-shadow-sm"
-              />
-              <div>
-                <p className="text-sm font-semibold text-slate-900 leading-tight">{studentName}</p>
-                <p className="text-xs text-slate-500 leading-tight">
+        <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200 bg-white/90 backdrop-blur">
+          <div className="mx-auto flex min-h-[56px] max-w-7xl items-center justify-between px-4 py-2 sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <AmsLogo className="h-9 w-auto shrink-0 object-contain drop-shadow-sm" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold leading-tight text-slate-900">{studentName}</p>
+                <p className="truncate text-[11px] leading-tight text-slate-500">
                   {username} • {collegeName}
                 </p>
               </div>
             </div>
             <button
                 onClick={handleLogout}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             >
               Sign out
             </button>
           </div>
         </header>
 
-        <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 px-4 py-3 sm:px-5 lg:min-h-0 lg:overflow-hidden">
           {/* Toast / Alert Feedback */}
-          {toast && (
-              <div
-                  className={`flex items-center justify-between rounded-xl border p-4 text-sm font-medium shadow-sm transition ${
-                      toast.type === "success"
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                          : "border-blue-200 bg-blue-50 text-blue-800"
-                  }`}
-              >
-                <span>{toast.message}</span>
-                <button onClick={() => setToast(null)} className="text-sm font-bold opacity-70 hover:opacity-100">
-                  ✕
-                </button>
+          {(toast || errorMsg || !biometricStatus.enrolled) && (
+              <div className="shrink-0 space-y-2">
+                {toast && (
+                    <div
+                        className={`flex items-center justify-between rounded-xl border px-3.5 py-2 text-xs font-medium shadow-sm transition ${
+                            toast.type === "success"
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-blue-200 bg-blue-50 text-blue-800"
+                        }`}
+                    >
+                      <span>{toast.message}</span>
+                      <button onClick={() => setToast(null)} className="ml-3 font-bold opacity-70 hover:opacity-100">
+                        ✕
+                      </button>
+                    </div>
+                )}
+
+                {errorMsg && (
+                    <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800 shadow-sm">
+                      <span>{errorMsg}</span>
+                      <button onClick={() => setErrorMsg("")} className="ml-3 font-bold opacity-70 hover:opacity-100">
+                        ✕
+                      </button>
+                    </div>
+                )}
+
+                {!biometricStatus.enrolled && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2 shadow-sm">
+                      <p className="flex items-center gap-2 text-xs text-amber-900">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500"></span>
+                        <span>
+                          <strong className="font-semibold">Biometric Enrollment Required:</strong> Contact your College Admin to complete the 5-pose face registration before checking in.
+                        </span>
+                      </p>
+                      <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+                        Pending Admin
+                      </span>
+                    </div>
+                )}
               </div>
           )}
 
-          {errorMsg && (
-              <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800 shadow-sm">
-                <span>{errorMsg}</span>
-                <button onClick={() => setErrorMsg("")} className="text-sm font-bold opacity-70 hover:opacity-100">
-                  ✕
-                </button>
-              </div>
-          )}
-
-          {/* Biometric Status Banner (If Enrollment Pending) */}
-          {!biometricStatus.enrolled && (
-              <div className="rounded-3xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h3 className="text-base font-bold text-amber-950 flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-amber-500"></span>
-                      Biometric Face Enrollment Required
-                    </h3>
-                    <p className="mt-1 text-xs text-amber-800 max-w-xl leading-relaxed">
-                      Your biometric facial attendance template is not yet registered. Institutional security policy requires a 5-pose guided biometric enrollment by your College Administrator before face check-in is enabled.
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center rounded-xl bg-amber-100 px-3.5 py-2 text-xs font-semibold text-amber-800">
-                Contact College Admin
-              </span>
-                </div>
-              </div>
-          )}
-
-          {/* HERO SECTION: Today's Attendance Card */}
-          <section className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Daily Attendance
-                </span>
+          {/* Single-Page Split Workspace */}
+          <div className="grid flex-1 gap-3 lg:min-h-0 lg:grid-cols-[360px_minmax(0,1fr)]">
+            {/* LEFT COLUMN: Today's Attendance Control Card */}
+            <section className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:min-h-0 lg:overflow-y-auto">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Daily Attendance
+                  </span>
                   <span
-                      className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-bold uppercase tracking-wide ${
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
                           STATUS_BADGES[status] || STATUS_BADGES.NOT_MARKED
                       }`}
                   >
-                  {status.replace("_", " ")}
-                </span>
-                </div>
-                <h1 className="text-2xl font-black text-slate-900 sm:text-3xl">
-                  {new Date().toLocaleDateString("en-US", {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Company: <span className="font-semibold text-slate-700">{companyName}</span>
-                  {todayData?.holidayName && (
-                      <span className="ml-2 font-medium text-purple-600">({todayData.holidayName})</span>
-                  )}
-                </p>
-              </div>
-
-              {/* Check-In / Check-Out Actions */}
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <button
-                    type="button"
-                    onClick={() => openVerificationModal("checkin")}
-                    disabled={loadingToday || !canCheckInAgain || isWeekendOrHoliday || !biometricStatus.enrolled}
-                    title={!biometricStatus.enrolled ? "Biometric face enrollment required by administrator" : undefined}
-                    className="inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
-                >
-                  {!biometricStatus.enrolled
-                      ? "Enrollment Required"
-                      : hasCheckedIn && !isUnlimitedTestStudent
-                          ? "Checked In ✓"
-                          : hasCheckedIn
-                              ? "Check In Again (Test)"
-                              : "Check In"}
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => openVerificationModal("checkout")}
-                    disabled={
-                        loadingToday ||
-                        !hasCheckedIn ||
-                        hasCheckedOut ||
-                        !sixHourMetrics.isEligible ||
-                        !biometricStatus.enrolled
-                    }
-                    title={!biometricStatus.enrolled ? "Biometric face enrollment required by administrator" : undefined}
-                    className="inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
-                >
-                  {hasCheckedOut
-                      ? "Checked Out ✓"
-                      : !sixHourMetrics.isEligible && hasCheckedIn
-                          ? `Checkout in ${formatDuration(sixHourMetrics.remainingMinutes)}`
-                          : "Check Out"}
-                </button>
-              </div>
-            </div>
-
-            {/* 6-Hour Policy Progress Bar (Active when Checked In and Not Checked Out) */}
-            {hasCheckedIn && !hasCheckedOut && (
-                <div className="mt-8 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-                        Shift Duration & Checkout Eligibility
-                      </p>
-                      <p className="text-sm font-semibold text-slate-800">
-                        Worked: <span className="font-bold text-indigo-600">{formatDuration(sixHourMetrics.elapsedMinutes)}</span> of 6h 00m
-                      </p>
-                    </div>
-                    <div className="text-right">
-                  <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${
-                          sixHourMetrics.isEligible
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-800"
-                      }`}
-                  >
-                    {sixHourMetrics.isEligible
-                        ? "Eligible for Check-out ✓"
-                        : `${formatDuration(sixHourMetrics.remainingMinutes)} remaining`}
+                    {status.replace("_", " ")}
                   </span>
+                </div>
+
+                <div>
+                  <h1 className="text-xl font-black leading-tight text-slate-900">
+                    {new Date().toLocaleDateString("en-US", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </h1>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Company: <span className="font-semibold text-slate-700">{companyName}</span>
+                    {todayData?.holidayName && (
+                        <span className="ml-1.5 font-medium text-purple-600">({todayData.holidayName})</span>
+                    )}
+                  </p>
+                </div>
+
+                {/* Primary Actions */}
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                      type="button"
+                      onClick={() => openVerificationModal("checkin")}
+                      disabled={loadingToday || !canCheckInAgain || isWeekendOrHoliday || !biometricStatus.enrolled}
+                      title={!biometricStatus.enrolled ? "Biometric face enrollment required by administrator" : undefined}
+                      className="inline-flex h-10 items-center justify-center rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {!biometricStatus.enrolled
+                        ? "Enroll First"
+                        : hasCheckedIn && !isUnlimitedTestStudent
+                            ? "Checked In ✓"
+                            : hasCheckedIn
+                                ? "Check In (Test)"
+                                : "Check In"}
+                  </button>
+
+                  <button
+                      type="button"
+                      onClick={() => openVerificationModal("checkout")}
+                      disabled={
+                          loadingToday ||
+                          !hasCheckedIn ||
+                          hasCheckedOut ||
+                          !sixHourMetrics.isEligible ||
+                          !biometricStatus.enrolled
+                      }
+                      title={!biometricStatus.enrolled ? "Biometric face enrollment required by administrator" : undefined}
+                      className="inline-flex h-10 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-3 text-xs font-bold text-white shadow-md shadow-indigo-600/20 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {hasCheckedOut
+                        ? "Checked Out ✓"
+                        : !sixHourMetrics.isEligible && hasCheckedIn
+                            ? `In ${formatDuration(sixHourMetrics.remainingMinutes)}`
+                            : "Check Out"}
+                  </button>
+                </div>
+
+                {/* 6-Hour Shift Progress Bar */}
+                {hasCheckedIn && !hasCheckedOut && (
+                    <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-indigo-800">
+                          Shift: <span className="font-bold tabular-nums">{formatDuration(sixHourMetrics.elapsedMinutes)}</span> / 6h 00m
+                        </span>
+                        <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                sixHourMetrics.isEligible
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-amber-100 text-amber-800"
+                            }`}
+                        >
+                          {sixHourMetrics.isEligible
+                              ? "Eligible ✓"
+                              : `${formatDuration(sixHourMetrics.remainingMinutes)} left`}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                                sixHourMetrics.isEligible
+                                    ? "bg-gradient-to-r from-emerald-500 to-teal-500"
+                                    : "bg-gradient-to-r from-indigo-500 to-blue-500"
+                            }`}
+                            style={{ width: `${sixHourMetrics.progressPct}%` }}
+                        />
+                      </div>
                     </div>
+                )}
+
+                {/* Compact 2x2 Timestamps & Status */}
+                <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Check In</p>
+                    <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-800">
+                      {formatTime(todayData?.checkInTime)}
+                    </p>
                   </div>
-                  <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
-                    <div
-                        className={`h-full transition-all duration-500 rounded-full ${
-                            sixHourMetrics.isEligible
-                                ? "bg-gradient-to-r from-emerald-500 to-teal-500"
-                                : "bg-gradient-to-r from-indigo-500 to-blue-500"
-                        }`}
-                        style={{ width: `${sixHourMetrics.progressPct}%` }}
-                    />
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Check Out</p>
+                    <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-800">
+                      {formatTime(todayData?.checkOutTime)}
+                    </p>
+                  </div>
+                  <div className="col-span-2 rounded-xl bg-slate-50 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Schedule Status</p>
+                    <p className="mt-0.5 text-sm font-bold text-slate-800">
+                      {status === "LATE"
+                          ? "Late Arrival"
+                          : status === "PRESENT"
+                              ? "On Time"
+                              : status === "CHECKED_IN"
+                                  ? "Awaiting Check-Out"
+                                  : status.replace("_", " ")}
+                    </p>
                   </div>
                 </div>
-            )}
+              </div>
 
-            {/* Timestamps Grid */}
-            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-slate-100 pt-6 sm:grid-cols-4">
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <p className="text-xs font-semibold text-slate-500">Check In Time</p>
-                <p className="mt-1 text-lg font-bold text-slate-800">
-                  {formatTime(todayData?.checkInTime)}
-                </p>
+              {/* Compact Policy Note anchored cleanly at card bottom */}
+              <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-[11px] leading-relaxed text-slate-500">
+                <strong className="font-semibold text-slate-700">Checkout Policy:</strong> Minimum 6 hours (360m) required between check-in and check-out.
               </div>
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <p className="text-xs font-semibold text-slate-500">Check Out Time</p>
-                <p className="mt-1 text-lg font-bold text-slate-800">
-                  {formatTime(todayData?.checkOutTime)}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <p className="text-xs font-semibold text-slate-500">Schedule Status</p>
-                <p className="mt-1 text-lg font-bold text-slate-800">
-                  {status === "LATE"
-                      ? "Late Arrival"
-                      : status === "PRESENT"
-                          ? "On Time"
-                          : status === "CHECKED_IN"
-                              ? "Awaiting Check-Out"
-                              : status.replace("_", " ")}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <p className="text-xs font-semibold text-slate-500">Checkout Policy</p>
-                <p className="mt-1 text-xs font-medium text-slate-600 leading-relaxed">
-                  Min. 6 hours (360m) required between in and out.
-                </p>
-              </div>
-            </div>
-          </section>
+            </section>
 
-          {/* MONTHLY SUMMARY METRICS */}
-          {historyData && (
-              <section className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <h2 className="text-lg font-bold text-slate-900">Monthly Summary</h2>
+            {/* RIGHT COLUMN: Monthly Summary + Scrollable Attendance Log */}
+            <div className="flex flex-col gap-3 lg:min-h-0">
+              {/* Monthly Summary Strip */}
+              <section className="shrink-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-slate-900">Monthly Summary</h2>
                   <div className="flex items-center gap-2">
-                    <label htmlFor="monthSelect" className="text-xs font-semibold text-slate-500">
-                      Select Month:
+                    <label htmlFor="monthSelect" className="text-[11px] font-semibold text-slate-500">
+                      Month:
                     </label>
                     <input
                         id="monthSelect"
@@ -467,156 +458,161 @@ export default function StudentDashboard() {
                           setSelectedMonth(e.target.value);
                           setCurrentPage(1);
                         }}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10"
+                        className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/10"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <p className="text-xs font-semibold text-slate-400 uppercase">Working Days</p>
-                    <p className="mt-1 text-2xl font-black text-slate-800">{historyData.workingDays ?? 0}</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Working</p>
+                    <p className="mt-0.5 text-xl font-black tabular-nums leading-tight text-slate-800">{historyData?.workingDays ?? 0}</p>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <p className="text-xs font-semibold text-emerald-500 uppercase">Present</p>
-                    <p className="mt-1 text-2xl font-black text-emerald-700">{historyData.presentDays ?? 0}</p>
+                  <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">Present</p>
+                    <p className="mt-0.5 text-xl font-black tabular-nums leading-tight text-emerald-700">{historyData?.presentDays ?? 0}</p>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <p className="text-xs font-semibold text-amber-500 uppercase">Late Arrivals</p>
-                    <p className="mt-1 text-2xl font-black text-amber-700">{historyData.lateDays ?? 0}</p>
+                  <div className="rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-700">Late</p>
+                    <p className="mt-0.5 text-xl font-black tabular-nums leading-tight text-amber-700">{historyData?.lateDays ?? 0}</p>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <p className="text-xs font-semibold text-rose-500 uppercase">Absences</p>
-                    <p className="mt-1 text-2xl font-black text-rose-700">{historyData.absentDays ?? 0}</p>
+                  <div className="rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-rose-700">Absent</p>
+                    <p className="mt-0.5 text-xl font-black tabular-nums leading-tight text-rose-700">{historyData?.absentDays ?? 0}</p>
                   </div>
-                  <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-1">
-                    <p className="text-xs font-semibold text-indigo-500 uppercase">Attendance Rate</p>
-                    <p className="mt-1 text-2xl font-black text-indigo-700">
-                      {historyData.attendancePercentage != null ? `${historyData.attendancePercentage}%` : "—"}
+                  <div className="col-span-2 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2 sm:col-span-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-700">Rate</p>
+                    <p className="mt-0.5 text-xl font-black tabular-nums leading-tight text-indigo-700">
+                      {historyData?.attendancePercentage != null ? `${historyData.attendancePercentage}%` : "—"}
                     </p>
                   </div>
                 </div>
               </section>
-          )}
 
-          {/* ATTENDANCE HISTORY LOG */}
-          <section className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-            <div className="border-b border-slate-100 px-6 py-4">
-              <h2 className="text-base font-bold text-slate-900">Attendance Log — {selectedMonth}</h2>
-              <p className="text-xs text-slate-500">Record of daily presence, shifts, and timestamps.</p>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                <tr>
-                  <th className="px-6 py-3">Date</th>
-                  <th className="px-6 py-3">Day</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">In</th>
-                  <th className="px-6 py-3">Out</th>
-                  <th className="px-6 py-3">Duration</th>
-                  <th className="px-6 py-3">Notes</th>
-                </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                {loadingHistory && (
-                    <tr>
-                      <td colSpan={7} className="px-6 py-8 text-center text-slate-400">
-                        Loading attendance records...
-                      </td>
-                    </tr>
-                )}
-                {!loadingHistory && paginatedRecords.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="px-6 py-8 text-center text-slate-400">
-                        No records found for this period.
-                      </td>
-                    </tr>
-                )}
-                {!loadingHistory &&
-                    paginatedRecords.map((day, idx) => (
-                        <tr key={day.date || idx} className="transition hover:bg-slate-50">
-                          <td className="px-6 py-3.5 font-medium text-slate-900">{day.date}</td>
-                          <td className="px-6 py-3.5 text-xs text-slate-500">{day.dayOfWeek || day.day}</td>
-                          <td className="px-6 py-3.5">
-                        <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase ${
-                                STATUS_BADGES[day.status] || STATUS_BADGES.NOT_MARKED
-                            }`}
-                        >
-                          {day.status?.replace("_", " ")}
-                        </span>
-                          </td>
-                          <td className="px-6 py-3.5 text-xs font-medium text-slate-800">
-                            {formatTime(day.checkInTime)}
-                          </td>
-                          <td className="px-6 py-3.5 text-xs font-medium text-slate-800">
-                            {formatTime(day.checkOutTime)}
-                          </td>
-                          <td className="px-6 py-3.5 text-xs text-slate-600">
-                            {(day.workedMinutes ?? (day.hours ? Math.round(day.hours * 60) : 0)) > 0
-                                ? `${Math.floor((day.workedMinutes ?? Math.round(day.hours * 60)) / 60)}h ${(day.workedMinutes ?? Math.round(day.hours * 60)) % 60}m`
-                                : "—"}
-                          </td>
-                          <td className="px-6 py-3.5 text-xs text-slate-500">
-                            {day.holidayName || (day.isWeeklyOff || day.weeklyOff ? "Weekly Off" : day.holiday ? "Holiday" : "—")}
-                          </td>
-                        </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination Controls */}
-            {!loadingHistory && totalRecords > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-6 py-3 text-xs text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <span>Rows per page:</span>
-                    <select
-                        value={pageSize === ALL_PAGE_SIZE ? "ALL" : String(pageSize)}
-                        onChange={(e) => {
-                          setPageSize(e.target.value === "ALL" ? ALL_PAGE_SIZE : Number(e.target.value));
-                          setCurrentPage(1);
-                        }}
-                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 font-medium text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                    >
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value="ALL">All ({totalRecords})</option>
-                    </select>
-                    <span className="text-slate-400">|</span>
-                    <span>
-                  Showing {pageSize === ALL_PAGE_SIZE ? 1 : Math.min((currentPage - 1) * effectivePageSize + 1, totalRecords)} -{" "}
-                      {pageSize === ALL_PAGE_SIZE ? totalRecords : Math.min(currentPage * effectivePageSize, totalRecords)} of{" "}
-                      {totalRecords} records
-                </span>
+              {/* Attendance Log (fills remaining height & scrolls internally) */}
+              <section className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:min-h-0">
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
+                  <div>
+                    <h2 className="text-sm font-bold leading-tight text-slate-900">Attendance Log — {selectedMonth}</h2>
+                    <p className="text-[11px] text-slate-500">Daily presence, shifts, and timestamps</p>
                   </div>
-
-                  {pageSize !== ALL_PAGE_SIZE && totalPages > 1 && (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                            disabled={currentPage === 1}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Previous
-                        </button>
-                        <span className="px-2 font-medium text-slate-700">
-                    Page {currentPage} of {totalPages}
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                    {totalRecords} days
                   </span>
-                        <button
-                            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                            disabled={currentPage === totalPages}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Next
-                        </button>
-                      </div>
-                  )}
                 </div>
-            )}
-          </section>
+
+                <div className="flex-1 overflow-auto lg:min-h-0">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      <tr>
+                        <th className="px-4 py-2">Date</th>
+                        <th className="px-3 py-2">Day</th>
+                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2">In</th>
+                        <th className="px-3 py-2">Out</th>
+                        <th className="px-3 py-2">Duration</th>
+                        <th className="px-4 py-2">Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-slate-700">
+                      {loadingHistory && (
+                          <tr>
+                            <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                              Loading attendance records...
+                            </td>
+                          </tr>
+                      )}
+                      {!loadingHistory && paginatedRecords.length === 0 && (
+                          <tr>
+                            <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                              No records found for this period.
+                            </td>
+                          </tr>
+                      )}
+                      {!loadingHistory &&
+                          paginatedRecords.map((day, idx) => (
+                              <tr key={day.date || idx} className="transition hover:bg-slate-50">
+                                <td className="whitespace-nowrap px-4 py-2 font-medium tabular-nums text-slate-900">{day.date}</td>
+                                <td className="px-3 py-2 text-[11px] text-slate-500">{day.dayOfWeek || day.day}</td>
+                                <td className="px-3 py-2">
+                                  <span
+                                      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                          STATUS_BADGES[day.status] || STATUS_BADGES.NOT_MARKED
+                                      }`}
+                                  >
+                                    {day.status?.replace("_", " ")}
+                                  </span>
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums text-slate-800">
+                                  {formatTime(day.checkInTime)}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums text-slate-800">
+                                  {formatTime(day.checkOutTime)}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-600">
+                                  {(day.workedMinutes ?? (day.hours ? Math.round(day.hours * 60) : 0)) > 0
+                                      ? `${Math.floor((day.workedMinutes ?? Math.round(day.hours * 60)) / 60)}h ${(day.workedMinutes ?? Math.round(day.hours * 60)) % 60}m`
+                                      : "—"}
+                                </td>
+                                <td className="px-4 py-2 text-[11px] text-slate-500">
+                                  {day.holidayName || (day.isWeeklyOff || day.weeklyOff ? "Weekly Off" : day.holiday ? "Holiday" : "—")}
+                                </td>
+                              </tr>
+                          ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination Controls */}
+                {!loadingHistory && totalRecords > 0 && (
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-2 text-[11px] text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <span>Rows:</span>
+                        <select
+                            value={pageSize === ALL_PAGE_SIZE ? "ALL" : String(pageSize)}
+                            onChange={(e) => {
+                              setPageSize(e.target.value === "ALL" ? ALL_PAGE_SIZE : Number(e.target.value));
+                              setCurrentPage(1);
+                            }}
+                            className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-medium text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                        >
+                          <option value={10}>10</option>
+                          <option value={20}>20</option>
+                          <option value="ALL">All ({totalRecords})</option>
+                        </select>
+                        <span className="text-slate-400">|</span>
+                        <span>
+                          {pageSize === ALL_PAGE_SIZE ? 1 : Math.min((currentPage - 1) * effectivePageSize + 1, totalRecords)}–
+                          {pageSize === ALL_PAGE_SIZE ? totalRecords : Math.min(currentPage * effectivePageSize, totalRecords)} of {totalRecords}
+                        </span>
+                      </div>
+
+                      {pageSize !== ALL_PAGE_SIZE && totalPages > 1 && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                disabled={currentPage === 1}
+                                className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              Prev
+                            </button>
+                            <span className="px-1.5 font-medium text-slate-700">
+                              {currentPage} / {totalPages}
+                            </span>
+                            <button
+                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                disabled={currentPage === totalPages}
+                                className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              Next
+                            </button>
+                          </div>
+                      )}
+                    </div>
+                )}
+              </section>
+            </div>
+          </div>
         </main>
 
         {/* Face Verification Camera Modal */}
