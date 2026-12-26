@@ -18,7 +18,18 @@ export const ADMIN_ENDPOINTS = {
   COMPANIES_LIST: generateApiUrl(erpHost, "companies/list"),
   COMPANIES_ADD: generateApiUrl(erpHost, "companies/add"),
   COMPANIES_UPDATE: (companyId) => generateApiUrl(erpHost, `companies/${companyId}`),
+  COMPANIES_SUSPEND: (companyId) => generateApiUrl(erpHost, `organization/companies/${companyId}/suspend`),
+  COMPANIES_REACTIVATE: (companyId) => generateApiUrl(erpHost, `organization/companies/${companyId}/reactivate`),
+  COMPANIES_DELETE: (companyId) => generateApiUrl(erpHost, `organization/companies/${companyId}`),
   LIST_ORGANIZATIONS: generateApiUrl(erpHost, "companies/add"),
+  
+  // Organization-level student management
+  ORG_STUDENTS_LIST: generateApiUrl(erpHost, "organization/students"),
+  ORG_STUDENT_SWITCH_COMPANY: (studentId) => generateApiUrl(erpHost, `organization/students/${studentId}/company`),
+  ORG_STUDENT_ATTENDANCE_HISTORY: (studentId) => generateApiUrl(erpHost, `organization/students/${studentId}/attendance/history`),
+  ORG_ATTENDANCE_HISTORY: generateApiUrl(erpHost, "organization/attendance/history"),
+  
+  // Company-level student management (existing)
   STUDENTS_LIST: (companyId) => generateApiUrl(erpHost, `companies/${companyId}/students/list`),
   STUDENT_CREATE: (companyId) => generateApiUrl(erpHost, `companies/${companyId}/students`),
   STUDENT_UPDATE: (companyId, studentId) => generateApiUrl(erpHost, `companies/${companyId}/students/${studentId}`),

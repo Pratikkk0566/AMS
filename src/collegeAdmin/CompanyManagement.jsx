@@ -121,14 +121,54 @@ async function updateCompanyStatus(companyId, status) {
   return data.data;
 }
 
+async function suspendCompany(companyId) {
+  const res = await fetch(ADMIN_ENDPOINTS.COMPANIES_SUSPEND(companyId), {
+    method: "PATCH",
+    headers: apiHeaders(),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) {
+    throw new Error(data.message || `Could not suspend company (${res.status})`);
+  }
+  return data.data;
+}
+
+async function reactivateCompany(companyId) {
+  const res = await fetch(ADMIN_ENDPOINTS.COMPANIES_REACTIVATE(companyId), {
+    method: "PATCH",
+    headers: apiHeaders(),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) {
+    throw new Error(data.message || `Could not reactivate company (${res.status})`);
+  }
+  return data.data;
+}
+
+async function deleteCompany(companyId) {
+  const res = await fetch(ADMIN_ENDPOINTS.COMPANIES_DELETE(companyId), {
+    method: "DELETE",
+    headers: apiHeaders(),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) {
+    throw new Error(data.message || `Could not delete company (${res.status})`);
+  }
+  return data.data;
+}
+
 export default function CompanyManagement({
   companies,
   onCompanyAdded,
   onCompanyUpdated,
   readOnly = false,
   allowCompanyManagement = false,
+  initialAction = null, // "add" to auto-open add form
 }) {
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(initialAction === "add");
   const [editingCompany, setEditingCompany] = useState(null);
   const [isMapOpen, setIsMapOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -136,6 +176,11 @@ export default function CompanyManagement({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  
+  // Action modals
+  const [showActionsMenu, setShowActionsMenu] = useState(null); // stores company.id
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(null); // stores company object
+  const [actionInProgress, setActionInProgress] = useState(false);
 
   const modalContentRef = useRef(null);
   const companyNameRef = useRef(null);
@@ -236,6 +281,18 @@ export default function CompanyManagement({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [showForm]);
+  
+  // Close actions menu when clicking outside
+  useEffect(() => {
+    if (!showActionsMenu) return;
+    const onClick = (e) => {
+      if (!e.target.closest('[data-actions-menu]')) {
+        setShowActionsMenu(null);
+      }
+    };
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, [showActionsMenu]);
 
   const validate = () => {
     if (!form.companyName.trim()) return { message: "Company name is required.", ref: companyNameRef };
@@ -446,17 +503,73 @@ export default function CompanyManagement({
     }
   };
 
+  const handleSuspendCompany = async (company) => {
+    if (!canManageCompanies) return;
+    setActionInProgress(true);
+    setError("");
+    try {
+      const updated = await suspendCompany(company.id);
+      if (typeof onCompanyUpdated === "function") {
+        onCompanyUpdated({ ...company, ...updated, status: updated.status || "INACTIVE" });
+      }
+      setSuccess(`${company.name || company.companyName} has been suspended.`);
+      setShowActionsMenu(null);
+    } catch (err) {
+      setError(err.message || "Failed to suspend company.");
+    } finally {
+      setActionInProgress(false);
+    }
+  };
+
+  const handleReactivateCompany = async (company) => {
+    if (!canManageCompanies) return;
+    setActionInProgress(true);
+    setError("");
+    try {
+      const updated = await reactivateCompany(company.id);
+      if (typeof onCompanyUpdated === "function") {
+        onCompanyUpdated({ ...company, ...updated, status: updated.status || "ACTIVE" });
+      }
+      setSuccess(`${company.name || company.companyName} has been reactivated.`);
+      setShowActionsMenu(null);
+    } catch (err) {
+      setError(err.message || "Failed to reactivate company.");
+    } finally {
+      setActionInProgress(false);
+    }
+  };
+
+  const handleDeleteCompany = async (company) => {
+    if (!canManageCompanies) return;
+    setActionInProgress(true);
+    setError("");
+    try {
+      await deleteCompany(company.id);
+      // Remove from local list
+      if (typeof onCompanyUpdated === "function") {
+        onCompanyUpdated({ ...company, status: "Deleted" });
+      }
+      setSuccess(`${company.name || company.companyName} has been deleted.`);
+      setShowDeleteConfirm(null);
+      setShowActionsMenu(null);
+    } catch (err) {
+      setError(err.message || "Failed to Delete company.");
+    } finally {
+      setActionInProgress(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Management</p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Companies</h1>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Management</p>
+          <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-900">Companies</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <input
-            className={`${inputClass} w-64`}
+            className={`${inputClass} h-9 w-56 py-1.5 text-xs`}
             placeholder="Search companies..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -465,10 +578,10 @@ export default function CompanyManagement({
             type="button"
             onClick={handleExportCompanies}
             disabled={filtered.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             title="Export companies as CSV (Excel compatible)"
           >
-            <svg className="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             Export CSV
@@ -477,7 +590,7 @@ export default function CompanyManagement({
             <button
               type="button"
               onClick={openModal}
-              className="rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
+              className="h-9 whitespace-nowrap rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 px-3.5 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:brightness-105"
             >
               + Add company
             </button>
@@ -486,8 +599,14 @@ export default function CompanyManagement({
       </div>
 
       {success && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-700">
           {success}
+        </div>
+      )}
+      
+      {error && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
+          {error}
         </div>
       )}
 
@@ -495,6 +614,7 @@ export default function CompanyManagement({
       {showForm && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+          style={{ minHeight: '100vh', minHeight: '100dvh' }}
           onClick={(e) => {
             if (e.target === e.currentTarget) closeModal();
           }}
@@ -504,7 +624,7 @@ export default function CompanyManagement({
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-company-title"
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -528,7 +648,7 @@ export default function CompanyManagement({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-5 grid gap-4 md:grid-cols-2">
+            <form onSubmit={handleSubmit} className="mt-3.5 grid gap-3 md:grid-cols-2">
               {error && (
                 <div
                   id="add-company-error"
@@ -722,76 +842,126 @@ export default function CompanyManagement({
       )}
 
       {/* Companies table */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
+      <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="mb-2.5 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-slate-900">Companies list</h3>
-          <span className="text-xs text-slate-500">{filtered.length} of {companies.length}</span>
+          <span className="text-[11px] font-medium text-slate-500">
+            {filtered.length} of {companies.length}
+          </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="py-3 pr-4 font-semibold">Company</th>
-                <th className="py-3 pr-4 font-semibold">Code</th>
-                <th className="py-3 pr-4 font-semibold">Location</th>
-                <th className="py-3 pr-4 font-semibold">Contact</th>
-                <th className="py-3 pr-4 font-semibold">Check-in</th>
-                <th className="py-3 pr-4 font-semibold">Check-out</th>
-                <th className="py-3 pr-4 font-semibold">Working days</th>
-                <th className="py-3 pr-4 font-semibold">Status</th>
-                <th className="py-3 pr-4 font-semibold text-right">Actions</th>
+                <th className="py-2 pr-3 font-semibold">Company</th>
+                <th className="py-2 pr-3 font-semibold">Location</th>
+                <th className="py-2 pr-3 font-semibold">Contact</th>
+                <th className="py-2 pr-3 font-semibold">Hours</th>
+                <th className="py-2 pr-3 font-semibold">Working days</th>
+                <th className="py-2 pr-3 font-semibold">Status</th>
+                <th className="py-2 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-sm text-slate-500">
+                  <td colSpan={7} className="py-6 text-center text-xs text-slate-500">
                     No companies found.
                   </td>
                 </tr>
               )}
               {filtered.map((c) => (
                 <tr key={c.id} className="transition hover:bg-slate-50">
-                  <td className="py-3 pr-4 font-medium text-slate-900">{c.name || c.companyName}</td>
-                  <td className="py-3 pr-4 text-slate-600">{c.code || c.companyCode || "—"}</td>
-                  <td className="py-3 pr-4 text-slate-600">
-                    <p>{c.location || "—"}</p>
+                  <td className="py-2 pr-3">
+                    <p className="font-semibold leading-snug text-slate-900">{c.name || c.companyName}</p>
+                    <p className="font-mono text-[11px] leading-tight text-slate-500">{c.code || c.companyCode || "—"}</p>
+                  </td>
+                  <td className="py-2 pr-3 text-slate-600">
+                    <p className="leading-snug">{c.location || "—"}</p>
                     {c.latitude != null && c.longitude != null && (
-                      <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-emerald-600" title="50m GPS geofence enabled">
-                        <span>{Number(c.latitude).toFixed(5)}, {Number(c.longitude).toFixed(5)}</span>
+                      <p className="font-mono text-[11px] leading-tight text-emerald-600" title="50m GPS geofence enabled">
+                        {Number(c.latitude).toFixed(5)}, {Number(c.longitude).toFixed(5)}
                       </p>
                     )}
                   </td>
-                  <td className="py-3 pr-4">
-                    <p className="text-slate-900">{c.contactPerson || "—"}</p>
-                    <p className="text-xs text-slate-500">{c.contactEmail || ""}</p>
+                  <td className="py-2 pr-3">
+                    <p className="leading-snug text-slate-900">{c.contactPerson || "—"}</p>
+                    <p className="text-[11px] leading-tight text-slate-500">{c.contactEmail || ""}</p>
                   </td>
-                  <td className="py-3 pr-4 text-slate-600">{c.checkInTime ? toTimeInput(c.checkInTime, "—") : "—"}</td>
-                  <td className="py-3 pr-4 text-slate-600">{c.checkOutTime ? toTimeInput(c.checkOutTime, "—") : "—"}</td>
-                  <td className="py-3 pr-4 text-slate-600">{c.workingDays || "—"}</td>
-                  <td className="py-3 pr-4">
+                  <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-slate-600">
+                    {c.checkInTime || c.checkOutTime
+                      ? `${toTimeInput(c.checkInTime, "—")} → ${toTimeInput(c.checkOutTime, "—")}`
+                      : "—"}
+                  </td>
+                  <td className="py-2 pr-3 text-slate-600">{c.workingDays || "—"}</td>
+                  <td className="py-2 pr-3">
                     {c.status ? (
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${STATUS_STYLE[c.status]}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${STATUS_STYLE[c.status]}`}>
                         {c.status}
                       </span>
                     ) : (
                       "—"
                     )}
                   </td>
-                  <td className="py-3 pr-4 text-right">
+                  <td className="whitespace-nowrap py-2 text-right">
                     {canManageCompanies ? (
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(c)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600"
-                        title={`Edit ${c.name || c.companyName}`}
-                      >
-                        <svg className="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                        <span>Edit</span>
-                      </button>
+                      <div className="relative inline-flex items-center gap-1.5" data-actions-menu>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(c)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600"
+                          title={`Edit ${c.name || c.companyName}`}
+                        >
+                          <svg className="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowActionsMenu(showActionsMenu === c.id ? null : c.id)}
+                          className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
+                          title="More actions"
+                        >
+                          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                          </svg>
+                        </button>
+                        
+                        {/* Actions dropdown menu */}
+                        {showActionsMenu === c.id && (
+                          <div className="absolute right-0 top-full mt-1 z-20 w-44 rounded-lg border border-slate-200 bg-white shadow-lg">
+                            {c.status === "ACTIVE" ? (
+                              <button
+                                type="button"
+                                onClick={() => handleSuspendCompany(c)}
+                                disabled={actionInProgress}
+                                className="w-full px-3 py-2 text-left text-xs font-medium text-amber-700 hover:bg-amber-50 transition rounded-t-lg disabled:opacity-50"
+                              >
+                                🚫 Suspend Company
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleReactivateCompany(c)}
+                                disabled={actionInProgress}
+                                className="w-full px-3 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50 transition rounded-t-lg disabled:opacity-50"
+                              >
+                                ✓ Reactivate Company
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => { setShowDeleteConfirm(c); setShowActionsMenu(null); }}
+                              disabled={actionInProgress}
+                              className="w-full px-3 py-2 text-left text-xs font-medium text-rose-700 hover:bg-rose-50 transition rounded-b-lg border-t border-slate-100 disabled:opacity-50"
+                            >
+                              🗑️ Delete Company
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     ) : (
                       <span className="text-xs text-slate-400">Read-only</span>
                     )}
@@ -811,6 +981,53 @@ export default function CompanyManagement({
         initialLongitude={form.longitude}
         initialAddress={form.fullAddress || form.location}
       />
+      
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" style={{ minHeight: '100vh', minHeight: '100dvh' }}>
+          <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100">
+                <svg className="h-5 w-5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Delete Company</h3>
+                <p className="text-xs text-slate-500">This action cannot be undone</p>
+              </div>
+            </div>
+            
+            <div className="mt-4 space-y-3">
+              <p className="text-sm text-slate-700">
+                Are you sure you want to Delete <span className="font-semibold">{showDeleteConfirm.name || showDeleteConfirm.companyName}</span>?
+              </p>
+              <p className="text-xs text-slate-600">
+                All associated students and attendance records will be preserved but the company will be permanently Deleted.
+              </p>
+            </div>
+            
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(null)}
+                disabled={actionInProgress}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteCompany(showDeleteConfirm)}
+                disabled={actionInProgress}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-rose-700 disabled:opacity-50"
+              >
+                {actionInProgress ? "Deleting..." : "Delete Company"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

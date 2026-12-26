@@ -55,22 +55,22 @@ body {
 
 .ams-theme-toggle {
   position: fixed;
-  top: 14px;
-  right: 18px;
+  top: 11px;
+  right: 16px;
   z-index: 45;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 8px 13px;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
   border: 1px solid var(--ams-border);
   border-radius: 999px;
   background: var(--ams-surface);
   color: var(--ams-text);
   box-shadow: var(--ams-shadow);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
@@ -220,10 +220,10 @@ body {
 
 @media (max-width: 640px) {
   .ams-theme-toggle {
-    top: 10px;
-    right: 10px;
-    min-height: 36px;
-    padding: 7px 10px;
+    top: 12px;
+    right: 12px;
+    min-height: 32px;
+    padding: 6px 9px;
   }
   .ams-theme-toggle span {
     display: none;
@@ -409,7 +409,7 @@ header[class~="sticky"] {
   box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 6px 20px -12px rgba(15,23,42,.18);
 }
 /* leave room so the fixed theme toggle never overlaps header buttons */
-header[class~="sticky"] { padding-right: 9.5rem; }
+header[class~="sticky"] { padding-right: 9rem; }
 
 /* ---------- Buttons ---------- */
 button { transition: transform .15s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
@@ -461,13 +461,23 @@ main > * { animation: amsFade .35s ease backwards; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
 }
 
+/* ---------- Sidebar wrapper - extends background to full page height ---------- */
+.ams-sidebar-wrapper {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 100%;
+  background: var(--ams-side-2);
+  box-shadow: 8px 0 30px -18px rgba(15,23,42,.6);
+  align-self: stretch;
+}
+
 /* ---------- Sidebar (dark, glowing active item) ---------- */
 .ams-side {
   position: sticky; top: 0; display: flex; flex-direction: column; flex-shrink: 0;
   height: 100vh; width: 17rem;
   background: linear-gradient(180deg, var(--ams-side-1) 0%, var(--ams-side-2) 100%);
   color: #cbd5e1; border-right: 1px solid rgba(255,255,255,.06);
-  box-shadow: 8px 0 30px -18px rgba(15,23,42,.6);
+  box-shadow: none;
   overflow: hidden;
 }
 .ams-side::before {
@@ -475,7 +485,7 @@ main > * { animation: amsFade .35s ease backwards; }
   background: radial-gradient(circle, rgba(99,102,241,.45), transparent 70%); pointer-events: none;
 }
 .ams-side-brand { position: relative; display: flex; align-items: center; gap: 12px; padding: 22px 20px; border-bottom: 1px solid rgba(255,255,255,.08); }
-.ams-side-logo { width: 42px; height: 42px; padding: 5px; object-fit: contain; border-radius: 12px; background: #fff; box-shadow: 0 6px 18px -6px rgba(99,102,241,.7); }
+.ams-side-logo { width: auto; max-width: 76px; height: 44px; padding: 0; object-fit: contain; border-radius: 0; background: transparent; box-shadow: none; flex-shrink: 0; }
 .ams-side-title { font-weight: 800; font-size: 16px; color: #fff; letter-spacing: -.01em; line-height: 1.1; }
 .ams-side-sub { font-size: 11px; color: #94a3b8; margin-top: 3px; letter-spacing: .04em; text-transform: uppercase; }
 .ams-side-nav { position: relative; flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 4px; }
@@ -504,9 +514,12 @@ main > * { animation: amsFade .35s ease backwards; }
   .ams-side { width: 4.75rem; }
   .ams-side-title, .ams-side-sub, .ams-side-label, .ams-nav-text { display: none; }
   .ams-side-brand { justify-content: center; padding: 18px 8px; }
+  .ams-side-logo { max-width: 56px; height: auto; }
   .ams-nav-btn { justify-content: center; padding: 10px 6px; }
   .ams-nav-btn.is-active::before { left: -12px; }
-  header[class~="sticky"] { padding-right: 4rem; }
+}
+@media (max-width: 640px) {
+  header[class~="sticky"] { padding-right: 3.75rem; }
 }
 
 /* ==========================================================================
@@ -600,3 +613,113 @@ header[class~="sticky"] { z-index: 40; }
 :root.dark [class*="bg-gradient-to"][class*="-50 "] p.font-semibold,
 :root.dark [class*="bg-gradient-to"][class*="-50/"] strong,
 :root.dark [class*="bg-gradient-to"][class*="-50 "] strong { color: #0f172a !important; }
+
+/* Auth pages (Login & Change Password) frosted glass card adapting to each water */
+.auth-card-border {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.85),
+    rgba(28, 26, 23, 0.14),
+    rgba(255, 255, 255, 0.6)
+  );
+  box-shadow: 0 24px 55px -16px rgba(45, 38, 28, 0.22);
+}
+
+.auth-frosted-card {
+  background-color: rgba(255, 252, 246, 0.54) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(28, 26, 23, 0.05);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.auth-frosted-card input:not([type="checkbox"]):not([type="radio"]) {
+  background-color: rgba(255, 255, 255, 0.58) !important;
+  border-color: rgba(28, 26, 23, 0.14) !important;
+}
+.auth-frosted-card input:not([type="checkbox"]):not([type="radio"]):focus {
+  background-color: rgba(255, 255, 255, 0.84) !important;
+}
+
+/* Dark / black water frosted glass */
+:root.dark .auth-card-border {
+  background: linear-gradient(
+    135deg,
+    rgba(235, 230, 220, 0.22),
+    rgba(255, 255, 255, 0.06),
+    rgba(232, 120, 79, 0.2)
+  ) !important;
+  box-shadow: 0 26px 60px -16px rgba(0, 0, 0, 0.72) !important;
+}
+:root.dark .auth-frosted-card {
+  background-color: rgba(13, 19, 21, 0.56) !important;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(235, 230, 220, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+:root.dark .auth-frosted-card input:not([type="checkbox"]):not([type="radio"]) {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(235, 230, 220, 0.15) !important;
+}
+:root.dark .auth-frosted-card input:not([type="checkbox"]):not([type="radio"]):focus {
+  background-color: rgba(255, 255, 255, 0.11) !important;
+}
+:root.dark .auth-feature-icon {
+  background-color: rgba(235, 230, 220, 0.08) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #a5b4fc !important;
+  --tw-ring-color: rgba(235, 230, 220, 0.16) !important;
+}
+
+/* Auth-screen-only deep teal "pond" theme */
+:root[data-auth-theme="pond"] {
+  --ams-page: #0e2a32;
+  --ams-surface: rgba(14, 42, 50, 0.62);
+  --ams-surface-muted: #143943;
+  --ams-text: #ebe6dc;
+  --ams-text-secondary: #c9d5d2;
+  --ams-text-muted: #93aba8;
+  --ams-border: rgba(235, 230, 220, 0.18);
+  --ams-input: rgba(8, 27, 33, 0.52);
+  --ams-shadow: 0 12px 32px rgba(4, 15, 20, 0.45);
+}
+:root[data-auth-theme="pond"] .auth-card-border {
+  background: linear-gradient(
+    135deg,
+    rgba(235, 230, 220, 0.28),
+    rgba(20, 57, 67, 0.22),
+    rgba(232, 120, 79, 0.28)
+  ) !important;
+  box-shadow: 0 26px 60px -16px rgba(4, 15, 20, 0.68) !important;
+}
+:root[data-auth-theme="pond"] .auth-frosted-card {
+  background-color: rgba(14, 42, 50, 0.52) !important;
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: inset 0 1px 0 rgba(235, 230, 220, 0.18),
+    inset 0 -1px 0 rgba(4, 15, 20, 0.28);
+}
+:root[data-auth-theme="pond"] .auth-frosted-card input:not([type="checkbox"]):not([type="radio"]) {
+  background-color: rgba(8, 27, 33, 0.5) !important;
+  border-color: rgba(235, 230, 220, 0.16) !important;
+}
+:root[data-auth-theme="pond"] .auth-frosted-card input:not([type="checkbox"]):not([type="radio"]):focus {
+  background-color: rgba(8, 27, 33, 0.72) !important;
+}
+/* Theme-adaptive AMS wordmark logo */
+.ams-logo-dark { display: none; }
+:root.dark .ams-logo-light,
+:root[data-auth-theme="pond"] .ams-logo-light { display: none; }
+:root.dark .ams-logo-dark,
+:root[data-auth-theme="pond"] .ams-logo-dark { display: block; }
+
+:root[data-auth-theme="pond"] .auth-feature-icon {
+  background-color: rgba(20, 57, 67, 0.58) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f4a282 !important;
+  --tw-ring-color: rgba(232, 120, 79, 0.32) !important;
+}

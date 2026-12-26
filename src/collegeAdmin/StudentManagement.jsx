@@ -27,7 +27,7 @@ const STATUS_STYLE = {
 };
 
 export default function StudentManagement({ companies = [], readOnly = false }) {
-  const [selectedCompanyId, setSelectedCompanyId] = useState(companies[0]?.id || "");
+  const [selectedCompanyId, setSelectedCompanyId] = useState("ALL"); // Default to "ALL"
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -48,6 +48,8 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showEnrollModal, setShowEnrollModal] = useState(false);
   const [showActionsPopup, setShowActionsPopup] = useState(false);
+  const [showSwitchCompanyModal, setShowSwitchCompanyModal] = useState(false);
+  const [switchCompanyTargetId, setSwitchCompanyTargetId] = useState("");
   const [actionsStudent, setActionsStudent] = useState(null);
   const [enrollingStudent, setEnrollingStudent] = useState(null);
   const [enrollingStudentId, setEnrollingStudentId] = useState(null);
@@ -63,12 +65,13 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
   const [success, setSuccess] = useState("");
   const [credentialNotice, setCredentialNotice] = useState(null);
 
-  const effectiveCompanyId = selectedCompanyId || (companies[0]?.id ? String(companies[0].id) : "");
+  // Determine if viewing all companies or specific company
+  const isViewingAllCompanies = selectedCompanyId === "ALL";
+  const effectiveCompanyId = isViewingAllCompanies ? null : (selectedCompanyId || (companies[0]?.id ? String(companies[0].id) : ""));
 
   // Main fetch function with pagination and filtering
   const fetchStudents = useCallback(
       async (companyId, targetPage = 0, size = pageSize, query = search, status = statusFilter) => {
-        if (!companyId) return;
         setLoading(true);
         setError("");
         try {
@@ -78,14 +81,21 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
             sortBy: "created_at",
             sortDir: "desc",
           });
-          if (status) {
+          if (status && status !== "ALL") {
             queryParams.append("status", status);
           }
           if (query && query.trim()) {
             queryParams.append("search", query.trim());
           }
 
-          const url = `${ADMIN_ENDPOINTS.STUDENTS_LIST(companyId)}?${queryParams.toString()}`;
+          let url;
+          // Use organization-level API when "ALL" is selected
+          if (companyId === "ALL" || companyId === null) {
+            url = `${ADMIN_ENDPOINTS.ORG_STUDENTS_LIST}?${queryParams.toString()}`;
+          } else {
+            url = `${ADMIN_ENDPOINTS.STUDENTS_LIST(companyId)}?${queryParams.toString()}`;
+          }
+
           const res = await fetch(url, { headers: apiHeaders() });
 
           if (res.status === 422) {
@@ -102,20 +112,36 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
             throw new Error(resData.message || `Failed to load students (${res.status})`);
           }
 
-          if (resData.pagination) {
-            setStudents(resData.data || []);
-            setPage(resData.pagination.page);
-            setTotalPages(resData.pagination.totalPages);
-            setTotalElements(resData.pagination.totalElements);
-          } else if (Array.isArray(resData.data)) {
-            setStudents(resData.data);
-            setTotalPages(1);
-            setTotalElements(resData.data.length);
-            setPage(0);
+          // Handle different response structures
+          let studentsData = [];
+          let paginationData = null;
+          
+          // Organization API returns { data: { students: [], pagination: {} } }
+          if (resData.data && resData.data.students) {
+            studentsData = resData.data.students;
+            paginationData = resData.data.pagination;
+          }
+          // Company API returns { data: [], pagination: {} }
+          else if (Array.isArray(resData.data)) {
+            studentsData = resData.data;
+            paginationData = resData.pagination;
+          }
+
+          if (paginationData) {
+            setStudents(studentsData || []);
+            setPage(paginationData.page);
+            setTotalPages(paginationData.totalPages);
+            setTotalElements(paginationData.totalElements);
           } else {
-            setStudents([]);
+            setStudents(studentsData);
             setTotalPages(1);
-            setTotalElements(0);
+            setTotalElements(studentsData.length);
+            setPage(0);
+          }
+
+          // Fetch biometric face status for all students
+          if (studentsData && studentsData.length > 0) {
+            fetchBiometricStatusForStudents(studentsData, companyId);
           }
         } catch (err) {
           setError(err.message || "Failed to load students.");
@@ -127,18 +153,77 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
       [pageSize, search, statusFilter]
   );
 
+  // Fetch face status for all students in the list
+  const fetchBiometricStatusForStudents = async (studentsList, companyId) => {
+    try {
+      // Fetch face status for each student
+      const statusPromises = studentsList.map(async (student) => {
+        try {
+          // Skip if viewing all companies and no companyId on student
+          const studentCompanyId = student.companyId || companyId;
+          if (!studentCompanyId || studentCompanyId === "ALL") {
+            return { studentId: student.id, faceEnrolled: null };
+          }
+
+          const statusUrl = ADMIN_ENDPOINTS.STUDENT_FACE_STATUS(studentCompanyId, student.id);
+          const statusRes = await fetch(statusUrl, { headers: apiHeaders() });
+          
+          if (statusRes.ok) {
+            const statusData = await statusRes.json().catch(() => ({}));
+            // Response format: { "studentId": 2, "username": "viraj010", "faceEnrolled": true, "success": true }
+            return {
+              studentId: student.id,
+              faceEnrolled: statusData.faceEnrolled ?? null,
+              username: statusData.username || student.username,
+            };
+          }
+          return { studentId: student.id, faceEnrolled: null };
+        } catch {
+          return { studentId: student.id, faceEnrolled: null };
+        }
+      });
+
+      const statuses = await Promise.all(statusPromises);
+
+      // Update students with face enrollment status
+      setStudents((prevStudents) =>
+        prevStudents.map((student) => {
+          const status = statuses.find((s) => s.studentId === student.id);
+          if (status) {
+            return { 
+              ...student, 
+              faceEnrolled: status.faceEnrolled,
+              // Ensure username is consistent
+              username: status.username || student.username 
+            };
+          }
+          return student;
+        })
+      );
+    } catch (err) {
+      console.error("Failed to fetch biometric statuses:", err);
+      // Don't show error to user, biometric status is supplementary
+    }
+  };
+
   // Fetch when company, page, or filters change
   useEffect(() => {
-    if (effectiveCompanyId) {
+    if (selectedCompanyId === "ALL") {
+      fetchStudents("ALL", page, pageSize, search, statusFilter);
+    } else if (effectiveCompanyId) {
       fetchStudents(effectiveCompanyId, page, pageSize, search, statusFilter);
     }
-  }, [effectiveCompanyId, page, pageSize, statusFilter, fetchStudents]);
+  }, [selectedCompanyId, page, pageSize, statusFilter, fetchStudents]);
 
   // Handle live search with reset to page 0
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setPage(0);
-    fetchStudents(effectiveCompanyId, 0, pageSize, search, statusFilter);
+    if (selectedCompanyId === "ALL") {
+      fetchStudents("ALL", 0, pageSize, search, statusFilter);
+    } else {
+      fetchStudents(effectiveCompanyId, 0, pageSize, search, statusFilter);
+    }
   };
 
   const setFormField = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -150,7 +235,7 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
     setEnrollingFaceAfterSave(false);
     setForm({
       ...EMPTY_STUDENT_FORM,
-      companyId: effectiveCompanyId,
+      companyId: isViewingAllCompanies ? "" : effectiveCompanyId,
     });
     setShowAddModal(true);
   };
@@ -395,6 +480,60 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
     }
   };
 
+  const openSwitchCompanyModal = (student) => {
+    setActiveStudent(student);
+    setSwitchCompanyTargetId(student.companyId || "");
+    setError("");
+    setShowSwitchCompanyModal(true);
+  };
+
+  const handleSwitchCompanySubmit = async () => {
+    if (readOnly) return;
+    if (!activeStudent || !switchCompanyTargetId) {
+      setError("Please select a target company.");
+      return;
+    }
+    if (String(activeStudent.companyId) === String(switchCompanyTargetId)) {
+      setError("Student is already in this company.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+    try {
+      const payload = {
+        fromCompanyId: parseInt(activeStudent.companyId, 10),
+        targetCompanyId: parseInt(switchCompanyTargetId, 10)
+      };
+
+      const res = await fetch(ADMIN_ENDPOINTS.ORG_STUDENT_SWITCH_COMPANY(activeStudent.id), {
+        method: "PATCH",
+        headers: apiHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok || !resData.success) {
+        throw new Error(resData.message || "Failed to switch company.");
+      }
+      
+      const targetCompanyName = companies.find(c => String(c.id) === String(switchCompanyTargetId))?.name || "new company";
+      setSuccess(`${activeStudent.fullName} has been successfully moved to ${targetCompanyName}.`);
+      setShowSwitchCompanyModal(false);
+      setSwitchCompanyTargetId("");
+      
+      // Refresh the list
+      if (selectedCompanyId === "ALL") {
+        fetchStudents("ALL", page, pageSize, search, statusFilter);
+      } else {
+        fetchStudents(effectiveCompanyId, page, pageSize, search, statusFilter);
+      }
+    } catch (err) {
+      setError(err.message || "Could not switch company.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const openRestoreModal = (student) => {
     setActiveStudent(student);
     setAuditReason("");
@@ -499,6 +638,9 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
       case "edit":
         if (!readOnly && student.status !== "ARCHIVED") openEditModal(student);
         break;
+      case "switchCompany":
+        if (!readOnly && student.status !== "ARCHIVED") openSwitchCompanyModal(student);
+        break;
       case "biometric":
         if (!readOnly && student.status !== "ARCHIVED" &&
             (student.faceEnrolled === true || student.faceEnrolled === false)) {
@@ -519,10 +661,11 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
     }
   };
 
-  const selectedCompanyName =
-      companies.find((c) => String(c.id) === String(effectiveCompanyId))?.name ||
-      companies.find((c) => String(c.id) === String(effectiveCompanyId))?.companyName ||
-      "Selected Company";
+  const selectedCompanyName = isViewingAllCompanies
+      ? "All Companies"
+      : companies.find((c) => String(c.id) === String(effectiveCompanyId))?.name ||
+        companies.find((c) => String(c.id) === String(effectiveCompanyId))?.companyName ||
+        "Selected Company";
 
   const [isExporting, setIsExporting] = useState(false);
 
@@ -550,14 +693,25 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
           queryParams.append("search", search.trim());
         }
 
+        // Determine which API to call
+        let apiUrl;
+        if (isViewingAllCompanies) {
+          apiUrl = ADMIN_ENDPOINTS.ORG_STUDENTS_LIST;
+        } else {
+          apiUrl = ADMIN_ENDPOINTS.STUDENTS_LIST(effectiveCompanyId);
+        }
+
         // Try unpaginated fetch first
-        const unpaginatedUrl = `${ADMIN_ENDPOINTS.STUDENTS_LIST(effectiveCompanyId)}?${queryParams.toString()}`;
+        const unpaginatedUrl = `${apiUrl}?${queryParams.toString()}`;
         const res = await fetch(unpaginatedUrl, { headers: apiHeaders() });
 
         if (res.ok) {
           const resJson = await res.json().catch(() => ({}));
-          if (Array.isArray(resJson.data)) {
-            exportData = resJson.data;
+          // Handle different response structures
+          if (resJson.data && resJson.data.students) {
+            exportData = resJson.data.students; // Organization API
+          } else if (Array.isArray(resJson.data)) {
+            exportData = resJson.data; // Company API
           }
         }
 
@@ -572,16 +726,23 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
             pageParams.set("page", String(currentPage));
             pageParams.set("size", String(pageSizeForExport));
 
-            const pageUrl = `${ADMIN_ENDPOINTS.STUDENTS_LIST(effectiveCompanyId)}?${pageParams.toString()}`;
+            const pageUrl = `${apiUrl}?${pageParams.toString()}`;
             const pageRes = await fetch(pageUrl, { headers: apiHeaders() });
             if (!pageRes.ok) break;
 
             const pageJson = await pageRes.json().catch(() => ({}));
-            const chunk = Array.isArray(pageJson.data) ? pageJson.data : [];
+            let chunk = [];
+            if (pageJson.data && pageJson.data.students) {
+              chunk = pageJson.data.students; // Organization API
+            } else if (Array.isArray(pageJson.data)) {
+              chunk = pageJson.data; // Company API
+            }
+            
             exportData.push(...chunk);
 
-            if (pageJson.pagination) {
-              hasMore = !pageJson.pagination.last && currentPage + 1 < pageJson.pagination.totalPages;
+            if (pageJson.pagination || (pageJson.data && pageJson.data.pagination)) {
+              const pag = pageJson.pagination || pageJson.data.pagination;
+              hasMore = !pag.last && currentPage + 1 < pag.totalPages;
             } else {
               hasMore = chunk.length === pageSizeForExport;
             }
@@ -604,7 +765,8 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
         { label: "Gender", key: "gender" },
         { label: "Email", key: "email" },
         { label: "Mobile Number", key: "mobileNumber" },
-        { label: "Assigned Company", format: () => selectedCompanyName },
+        { label: "Assigned Company", format: (v, r) => isViewingAllCompanies ? (r.companyName || "—") : selectedCompanyName },
+        { label: "Company Status", format: (v, r) => isViewingAllCompanies ? (r.companyStatus || "—") : "—" },
         { label: "Status", format: (v, r) => r.status || "ACTIVE" },
         { label: "Biometric Status", format: (v, r) => r.faceEnrolled ? "Enrolled" : "Pending" },
         { label: "Internship Start Date", key: "internshipStartDate" },
@@ -626,23 +788,24 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
   };
 
   return (
-      <div className="space-y-6">
+      <div className="space-y-3.5">
         {/* Top Header & Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Academics & Internships</p>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Student Management</h1>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Academics & Internships</p>
+            <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-900">Student Management</h1>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {companies.length > 0 && (
                 <select
-                    value={effectiveCompanyId}
+                    value={selectedCompanyId}
                     onChange={(e) => {
                       setSelectedCompanyId(e.target.value);
                       setPage(0);
                     }}
-                    className={`${inputClass} w-56 font-medium`}
+                    className={`${inputClass} h-9 w-56 py-1.5 text-xs font-medium`}
                 >
+                  <option value="ALL">All Companies ({companies.length} total)</option>
                   {companies.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name || c.companyName} ({c.code || c.companyCode || "ID: " + c.id})
@@ -654,7 +817,7 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
                 <button
                     type="button"
                     onClick={openAddModal}
-                    className="rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:-translate-y-0.5 hover:shadow-xl"
+                    className="h-9 whitespace-nowrap rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 px-3.5 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:brightness-105"
                 >
                   + Add Student
                 </button>
@@ -664,48 +827,50 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
 
         {/* Notifications */}
         {success && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex justify-between items-center">
+            <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-800">
               <span>{success}</span>
-              <button onClick={() => setSuccess("")} className="text-emerald-600 hover:text-emerald-900 font-bold">✕</button>
+              <button onClick={() => setSuccess("")} className="ml-2 font-bold text-emerald-600 hover:text-emerald-900">✕</button>
             </div>
         )}
 
-        {error && !showAddModal && !showEditModal && !showRestoreModal && !showArchiveModal && !showStatusModal && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex justify-between items-center">
+        {error && !showAddModal && !showEditModal && !showRestoreModal && !showArchiveModal && !showStatusModal && !showSwitchCompanyModal && (
+            <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
               <span>{error}</span>
-              <button onClick={() => setError("")} className="text-red-600 hover:text-red-900 font-bold">✕</button>
+              <button onClick={() => setError("")} className="ml-2 font-bold text-red-600 hover:text-red-900">✕</button>
             </div>
         )}
 
         {credentialNotice && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 space-y-1">
-              <div className="flex justify-between items-center">
-                <p className="font-semibold text-blue-950">Student Account Temporary Credentials:</p>
-                <button onClick={() => setCredentialNotice(null)} className="text-blue-600 hover:text-blue-900 font-bold">✕</button>
+            <div className="space-y-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-900">
+              <div className="flex items-center justify-between">
+                <p className="font-semibold text-blue-950">Student Account Temporary Credentials</p>
+                <button onClick={() => setCredentialNotice(null)} className="font-bold text-blue-600 hover:text-blue-900">✕</button>
               </div>
-              <p>Username: <code className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-blue-200">{credentialNotice.username}</code></p>
-              <p>Temporary Password: <code className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-blue-200">{credentialNotice.temporaryPassword}</code></p>
-              <p className="text-xs text-blue-700 mt-1">Provide these credentials to the student. They will be required to change their password upon first portal sign-in.</p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <p>Username: <code className="rounded border border-blue-200 bg-white px-1.5 py-0.5 font-mono font-bold">{credentialNotice.username}</code></p>
+                <p>Temp Password: <code className="rounded border border-blue-200 bg-white px-1.5 py-0.5 font-mono font-bold">{credentialNotice.temporaryPassword}</code></p>
+              </div>
+              <p className="text-[11px] text-blue-700">Provide these credentials to the student. They must change their password on first sign-in.</p>
             </div>
         )}
 
         {/* Search & Filter Bar */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-3 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
+          <form onSubmit={handleSearchSubmit} className="flex flex-1 flex-wrap items-center gap-2">
             <input
-                className={`${inputClass} max-w-sm`}
-                placeholder="Search by name, roll no, email, username..."
+                className={`${inputClass} h-9 max-w-xs py-1.5 text-xs`}
+                placeholder="Search name, roll no, email, username..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
             />
             <button
                 type="submit"
-                className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+                className="h-9 rounded-lg border border-slate-300 bg-slate-100 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-200"
             >
               Search
             </button>
             <select
-                className={`${inputClass} w-36`}
+                className={`${inputClass} h-9 w-32 py-1.5 text-xs`}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -721,107 +886,130 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
                 type="button"
                 onClick={handleExportStudents}
                 disabled={isExporting || totalElements === 0}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 title="Export filtered student roster as CSV (Excel compatible)"
             >
-              <svg className="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               {isExporting ? "Exporting..." : "Export CSV"}
             </button>
           </form>
-          <div className="text-xs font-medium text-slate-500">
-            Total: <span className="font-semibold text-slate-700">{totalElements}</span> students in {selectedCompanyName}
+          <div className="text-[11px] font-medium text-slate-500">
+            Total: <span className="font-semibold text-slate-700">{totalElements}</span> in {selectedCompanyName}
           </div>
         </div>
 
         {/* Students Table */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="py-3 pr-4 font-semibold">Student</th>
-                <th className="py-3 pr-4 font-semibold">Enrollment / Code</th>
-                <th className="py-3 pr-4 font-semibold">Contact</th>
-                <th className="py-3 pr-4 font-semibold">Course & Gender</th>
-                <th className="py-3 pr-4 font-semibold">Internship Period</th>
-                <th className="py-3 pr-4 font-semibold">Status</th>
-                <th className="py-3 pr-4 font-semibold">Biometrics</th>
-                <th className="py-3 text-right font-semibold">Actions</th>
+                <th className="py-2 pr-3 font-semibold">Student</th>
+                <th className="py-2 pr-3 font-semibold">Enrollment / Code</th>
+                {isViewingAllCompanies && <th className="py-2 pr-3 font-semibold">Company</th>}
+                <th className="py-2 pr-3 font-semibold">Contact</th>
+                <th className="py-2 pr-3 font-semibold">Course & Gender</th>
+                <th className="py-2 pr-3 font-semibold">Internship Period</th>
+                <th className="py-2 pr-3 font-semibold">Status</th>
+                <th className="py-2 pr-3 font-semibold">Biometrics</th>
+                <th className="py-2 text-right font-semibold">Actions</th>
               </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
               {loading && (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-sm text-slate-500">
+                    <td colSpan={isViewingAllCompanies ? 9 : 8} className="py-6 text-center text-xs text-slate-500">
                       Loading student records...
                     </td>
                   </tr>
               )}
               {!loading && students.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-500 space-y-2">
-                      <p className="font-medium text-slate-700">No students found in {selectedCompanyName}.</p>
-                      <p className="text-xs text-slate-500">Click "+ Add Student" to register and assign an intern.</p>
+                    <td colSpan={isViewingAllCompanies ? 9 : 8} className="space-y-1 py-8 text-center text-slate-500">
+                      <p className="text-sm font-medium text-slate-700">
+                        {isViewingAllCompanies ? "No students found across all companies." : `No students found in ${selectedCompanyName}.`}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {isViewingAllCompanies ? "Select a specific company to add students." : 'Click "+ Add Student" to register and assign an intern.'}
+                      </p>
                     </td>
                   </tr>
               )}
               {!loading &&
                   students.map((s) => (
                       <tr key={s.id} className="transition hover:bg-slate-50">
-                        <td className="py-3 pr-4">
-                          <p className="font-semibold text-slate-900">{s.fullName}</p>
-                          <p className="text-xs text-slate-500 font-mono">@{s.username}</p>
+                        <td className="py-2 pr-3">
+                          <p className="font-semibold leading-snug text-slate-900">{s.fullName}</p>
+                          <p className="font-mono text-[11px] leading-tight text-slate-500">@{s.username}</p>
                         </td>
-                        <td className="py-3 pr-4">
-                          <p className="text-slate-900">{s.enrollmentNumber}</p>
-                          <p className="text-xs text-slate-500 font-mono">{s.studentCode}</p>
+                        <td className="py-2 pr-3">
+                          <p className="leading-snug text-slate-900">{s.enrollmentNumber}</p>
+                          <p className="font-mono text-[11px] leading-tight text-slate-500">{s.studentCode}</p>
                         </td>
-                        <td className="py-3 pr-4">
-                          <p className="text-slate-900">{s.mobileNumber}</p>
-                          <p className="text-xs text-slate-500">{s.email}</p>
+                        {isViewingAllCompanies && (
+                          <td className="py-2 pr-3">
+                            <p className="font-medium leading-snug text-slate-900">{s.companyName || "—"}</p>
+                            <p className="text-[11px] leading-tight text-slate-500">
+                              {s.companyStatus === "ACTIVE" ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                  Active
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+                                  {s.companyStatus || "Inactive"}
+                                </span>
+                              )}
+                            </p>
+                          </td>
+                        )}
+                        <td className="py-2 pr-3">
+                          <p className="leading-snug text-slate-900">{s.mobileNumber}</p>
+                          <p className="text-[11px] leading-tight text-slate-500">{s.email}</p>
                         </td>
-                        <td className="py-3 pr-4">
-                          <p className="text-slate-900">{s.course}</p>
-                          <p className="text-xs text-slate-500">{s.gender}</p>
+                        <td className="py-2 pr-3">
+                          <p className="leading-snug text-slate-900">{s.course}</p>
+                          <p className="text-[11px] leading-tight text-slate-500">{s.gender}</p>
                         </td>
-                        <td className="py-3 pr-4 text-xs text-slate-600">
-                          {s.internshipStartDate} to {s.internshipEndDate}
+                        <td className="whitespace-nowrap py-2 pr-3 text-[11px] tabular-nums text-slate-600">
+                          {s.internshipStartDate} → {s.internshipEndDate}
                         </td>
-                        <td className="py-3 pr-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${STATUS_STYLE[s.status] || STATUS_STYLE.ACTIVE}`}>
+                        <td className="py-2 pr-3">
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${STATUS_STYLE[s.status] || STATUS_STYLE.ACTIVE}`}>
                         {s.status}
                       </span>
                         </td>
-                        <td className="py-3 pr-4">
+                        <td className="py-2 pr-3">
                           {s.faceEnrolled === true ? (
-                              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                          Face Enrolled
+                          Enrolled
                         </span>
                           ) : s.faceEnrolled === false ? (
-                              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
                           Not Enrolled
                         </span>
                           ) : (
-                              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600" title="Biometric status unavailable">
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600" title="Biometric status unavailable">
                           <span className="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
                           Unavailable
                         </span>
                           )}
                         </td>
-                        <td className="py-3 text-right whitespace-nowrap">
+                        <td className="whitespace-nowrap py-2 text-right">
                           <button
                               type="button"
                               onClick={() => openActionsPopup(s)}
                               aria-haspopup="dialog"
                               aria-label={`Open actions for ${s.fullName}`}
-                              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                           >
                             Options
-                            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                             </svg>
                           </button>
@@ -833,16 +1021,16 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
           </div>
 
           {/* Pagination Controls */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <span>Rows per page:</span>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+            <div className="flex items-center gap-2 text-[11px] text-slate-500">
+              <span>Rows:</span>
               <select
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
                     setPage(0);
                   }}
-                  className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 outline-none"
+                  className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-700 outline-none"
               >
                 <option value={10}>10</option>
                 <option value={20}>20</option>
@@ -854,18 +1042,18 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
             </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                   disabled={page <= 0 || loading}
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
               >
                 Previous
               </button>
               <button
                   disabled={page >= totalPages - 1 || loading}
                   onClick={() => setPage((p) => p + 1)}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
               >
                 Next
               </button>
@@ -934,6 +1122,23 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
                       <span className="block text-sm font-semibold text-indigo-800">Edit Student</span>
                       <span className="block text-xs text-slate-500">Change student profile information</span>
                     </span>
+                          <span className="text-slate-400">›</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => runStudentAction("switchCompany")}
+                            className="flex w-full items-center gap-3 rounded-xl border border-blue-200 p-3 text-left transition hover:bg-blue-50"
+                        >
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                            </svg>
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-blue-800">Switch Company</span>
+                            <span className="block text-xs text-slate-500">Move student to a different internship company</span>
+                          </span>
                           <span className="text-slate-400">›</span>
                         </button>
 
@@ -1342,6 +1547,105 @@ export default function StudentManagement({ companies = [], readOnly = false }) 
                     {submitting ? "Archiving..." : "Confirm Archive"}
                   </button>
                 </div>
+              </div>
+            </div>
+        )}
+
+        {/* Switch Company Modal */}
+        {showSwitchCompanyModal && activeStudent && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+              <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div>
+                    <h3 className="text-lg font-bold text-blue-700">Switch Internship Company</h3>
+                    <p className="text-xs text-slate-500 mt-1">Move student to a different company</p>
+                  </div>
+                  <button
+                      type="button"
+                      onClick={() => setShowSwitchCompanyModal(false)}
+                      className="text-slate-400 hover:text-slate-700 text-xl"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 space-y-1">
+                  <p className="text-sm font-semibold text-blue-900">{activeStudent.fullName}</p>
+                  <p className="text-xs text-blue-700">
+                    Current Company: <span className="font-semibold">{activeStudent.companyName || "Unknown"}</span>
+                  </p>
+                  <p className="text-xs text-blue-700">
+                    Enrollment: {activeStudent.enrollmentNumber}
+                  </p>
+                </div>
+
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
+                  <p className="font-semibold">⚠️ Important Notes:</p>
+                  <p>• Student will be immediately moved to the selected company</p>
+                  <p>• All past attendance records remain unchanged</p>
+                  <p>• New attendance will be tracked under the new company</p>
+                  <p>• Biometric enrollment remains valid across companies</p>
+                </div>
+
+                <form onSubmit={(e) => { e.preventDefault(); handleSwitchCompanySubmit(); }} className="space-y-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Select Target Company *
+                    </label>
+                    <select
+                        required
+                        className={inputClass}
+                        value={switchCompanyTargetId}
+                        onChange={(e) => setSwitchCompanyTargetId(e.target.value)}
+                    >
+                      <option value="">-- Select Company --</option>
+                      {companies.filter(c => String(c.id) !== String(activeStudent.companyId)).map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name || c.companyName} ({c.code || c.companyCode || `ID: ${c.id}`})
+                          </option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Only showing companies different from the current one
+                    </p>
+                  </div>
+
+                  {error && (
+                      <div className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+                        {error}
+                      </div>
+                  )}
+
+                  <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+                    <button
+                        type="button"
+                        onClick={() => setShowSwitchCompanyModal(false)}
+                        disabled={submitting}
+                        className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={submitting || !switchCompanyTargetId}
+                        className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {submitting ? (
+                          <>
+                            <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                            Switching...
+                          </>
+                      ) : (
+                          <>
+                            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                            </svg>
+                            Switch Company
+                          </>
+                      )}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
         )}

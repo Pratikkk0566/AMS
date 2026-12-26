@@ -1,10 +1,11 @@
 import { NAV } from "./navigation";
+import AmsLogo from "../components/AmsLogo";
 
 export default function Sidebar({ active, onSelect, onLogout, readOnly = false }) {
   return (
     <aside className="ams-side">
       <div className="ams-side-brand">
-        <img src="/ams_logo.png" alt="AMS Official Logo" className="ams-side-logo" />
+        <AmsLogo variant="dark" className="ams-side-logo" />
         <div>
           <p className="ams-side-title">AMS</p>
           <p className="ams-side-sub">{readOnly ? "Super Admin Support" : "Attendance"}</p>
